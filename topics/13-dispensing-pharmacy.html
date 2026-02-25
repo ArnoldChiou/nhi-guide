@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>調劑與藥品 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>臨床篇</span>
+          <span class="separator">/</span>
+          <span>調劑與藥品</span>
+        </nav>
+
+        <h1>調劑方式與藥事規則 — 牙科的開藥邏輯</h1>
+        <div class="page-meta">
+          <span class="tag">臨床篇</span>
+          <span class="tag">15 min</span>
+          <span class="tag">先修：病歷結構</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道牙科怎麼開藥、調劑方式碼是什麼意思、有哪些藥事限制。涵蓋 rxWay 調劑方式、常用藥物、處方資料結構、管制藥品、藥物交互作用、孕婦用藥與藥費申報。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="rxway">一、調劑方式（rxWay）— 對應系統欄位</h2>
+        <p>系統 <code>prescriptionRecord.rxWay</code> 儲存調劑方式，格式是 <code>{ nhiCode, name }</code>。</p>
+
+        <h3 id="rxway-list">完整的 rxWay 列表</h3>
+        <pre><code>// src/def/rxWay.ts
+{ nhiCode: "0", name: "自行調劑" }   // 診所自己給藥
+{ nhiCode: "1", name: "交付調劑" }   // 開處方箋，病人去藥局領
+{ nhiCode: "2", name: "未開處方" }   // 沒有開藥
+{ nhiCode: "4", name: "殘障手冊" }   // 身心障礙者
+{ nhiCode: "5", name: "孕婦" }       // 孕婦
+{ nhiCode: "6", name: "緊急傷病" }   // 急診
+{ nhiCode: "7", name: "院內開藥" }   // 院內調劑（醫院用）</code></pre>
+
+        <h3 id="rxway-usage">各碼的使用時機</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>nhiCode</th><th>什麼時候用</th><th>常見場景</th></tr></thead>
+            <tbody>
+              <tr><td><strong>0</strong></td><td>診所自己有藥，直接給病人</td><td><strong>牙科最常用</strong> — 拔牙後給止痛藥和抗生素</td></tr>
+              <tr><td><strong>1</strong></td><td>開處方箋，病人拿去外面藥局領</td><td>診所不備的藥品，或病人指定要去藥局</td></tr>
+              <tr><td><strong>2</strong></td><td>這次看診沒開藥</td><td>洗牙、檢查、不需要用藥的處置</td></tr>
+              <tr><td><strong>4</strong></td><td>病人有身心障礙手冊</td><td>影響藥品給付和部分負擔</td></tr>
+              <tr><td><strong>5</strong></td><td>病人是孕婦</td><td>有些藥孕婦不能用，需要特別標記</td></tr>
+              <tr><td><strong>6</strong></td><td>急診/緊急傷病</td><td>影響申報類別</td></tr>
+              <tr><td><strong>7</strong></td><td>醫院內部藥局調劑</td><td>診所不會用到</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">重點</div>
+          <p>牙科診所最常用的是 <code>0</code>（自行調劑）和 <code>2</code>（未開處方）。大部分看牙不需要開藥，需要時通常診所自己給。</p>
+        </div>
+
+        <!-- Section 2 -->
+        <h2 id="dispensing-types">二、自行調劑 vs 交付調劑</h2>
+
+        <h3 id="self-dispensing">自行調劑（rxWay = "0"）</h3>
+        <pre><code>醫師開藥 → 診所藥師/助理配藥 → 直接交給病人
+
+申報：
+├── 藥費（prescriptionFee）→ 健保申報
+├── 藥事服務費（prescriptionServiceFee）→ 健保申報
+└── 病人不用另外跑藥局</code></pre>
+
+        <h3 id="external-dispensing">交付調劑（rxWay = "1"）</h3>
+        <pre><code>醫師開藥 → 開處方箋 → 病人拿處方箋去藥局
+
+申報：
+├── 診所只申報診察費 + 處置費
+├── 藥費由藥局申報
+└── 藥事服務費歸藥局</code></pre>
+
+        <h3 id="why-self-dispensing">為什麼牙科多數是自行調劑</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>理由</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>藥品種類少</td><td>牙科常用藥就那幾種，診所備得起</td></tr>
+              <tr><td>病人方便</td><td>看完牙直接拿藥走，不用再跑藥局</td></tr>
+              <tr><td>點數歸自己</td><td>藥費和藥事服務費都算在診所</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="when-external-dispensing">什麼時候用交付調劑</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>慢性病連續處方</td><td>牙科極少開，但理論上可以</td></tr>
+              <tr><td>診所不備的藥</td><td>特殊抗生素、特殊止痛藥</td></tr>
+              <tr><td>病人要求</td><td>想去特定藥局領藥</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="common-drugs">三、牙科常用藥物</h2>
+        <p>04-medical-record 已列出基本藥物，這裡補充完整的用藥邏輯。</p>
+
+        <h3 id="painkillers">止痛藥</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>藥名</th><th>健保碼</th><th>等級</th><th>牙科用法</th></tr></thead>
+            <tbody>
+              <tr><td>Acetaminophen 500mg</td><td>A00XXXX</td><td>非管制</td><td>輕度疼痛，最安全的首選</td></tr>
+              <tr><td>Ibuprofen 400mg</td><td>A00XXXX</td><td>非管制</td><td>中度疼痛，有消炎效果</td></tr>
+              <tr><td>Mefenamic Acid 500mg</td><td>A00XXXX</td><td>非管制</td><td>中度疼痛，拔牙後常用</td></tr>
+              <tr><td>Diclofenac 25mg</td><td>A00XXXX</td><td>非管制</td><td>較強消炎止痛</td></tr>
+              <tr><td>Tramadol 50mg</td><td>A00XXXX</td><td><strong>第四級管制</strong></td><td>中重度疼痛</td></tr>
+              <tr><td>Ultracet (Tramadol + Acetaminophen)</td><td>A00XXXX</td><td><strong>第四級管制</strong></td><td>複合止痛</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="antibiotics">抗生素</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>藥名</th><th>適應症</th><th>天數</th><th>注意事項</th></tr></thead>
+            <tbody>
+              <tr><td>Amoxicillin 500mg</td><td>感染預防/治療</td><td>3-7 天</td><td>最常用，Penicillin 類</td></tr>
+              <tr><td>Augmentin (Amoxicillin + Clavulanate)</td><td>較嚴重感染</td><td>5-7 天</td><td>加強版 Amoxicillin</td></tr>
+              <tr><td>Clindamycin 150mg</td><td>Penicillin 過敏替代</td><td>5-7 天</td><td>注意偽膜性腸炎風險</td></tr>
+              <tr><td>Metronidazole 250mg</td><td>厭氧菌感染</td><td>5-7 天</td><td>不能跟酒精併用</td></tr>
+              <tr><td>Cephalexin 500mg</td><td>一般感染</td><td>5-7 天</td><td>頭孢類</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="other-drugs">其他</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>藥名</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td>Chlorhexidine 漱口水</td><td>口腔消毒，牙周手術後</td></tr>
+              <tr><td>Dexamethasone</td><td>消腫，阻生齒拔除後</td></tr>
+              <tr><td>MgO（氧化鎂）</td><td>制酸劑，保護胃黏膜</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="prescription-structure">四、處方的資料結構</h2>
+
+        <h3 id="prescription-record-fields">prescriptionRecord 各欄位</h3>
+        <pre><code>prescriptionRecord: {
+  rxWay: { nhiCode: "0", name: "自行調劑" },
+  service: { nhiCode: "" },           // 藥事服務碼
+  pharmacistId: ObjectId,             // 藥師（通常=看診醫師）
+  day: 3,                             // 給藥天數
+  drugs: [drugSchema],                // 藥品清單
+}</code></pre>
+
+        <h3 id="drug-fields">drug 各欄位</h3>
+        <pre><code>drug: {
+  code: "內部碼",
+  nhiCode: "健保碼",
+  name: "Amoxicillin 500mg",
+  day: 3,                             // 天數
+  fee: "15",                          // 單價（字串）
+  sumFee: "135",                      // 總價 = 單價 × 每日量 × 天數
+
+  dosage: "1",                        // 每次劑量
+  unit: "TAB",                        // 單位（錠/顆/mL）
+
+  frequency: {
+    nhiCode: "QID",                   // 給藥頻次碼
+    name: "每日四次",
+    volume: 4,                        // 每日幾次
+  },
+
+  part: {
+    nhiCode: "PO",                    // 給藥途徑
+    name: "口服",
+  },
+
+  volumeType: "common",              // common/lock/liquid
+  volume: "12",                       // 總數量
+  sumVolume: "12",                    // 總給藥量
+
+  appearance: "白色圓形錠",           // 外觀描述（給病人看的）
+  indication: "抗生素",               // 適應症
+  precaution: "飯後服用",             // 注意事項
+}</code></pre>
+
+        <h3 id="frequency-codes">頻次碼（frequency.nhiCode）</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>碼</th><th>意義</th><th>每日次數</th></tr></thead>
+            <tbody>
+              <tr><td>QD</td><td>每日一次</td><td>1</td></tr>
+              <tr><td>BID</td><td>每日二次</td><td>2</td></tr>
+              <tr><td>TID</td><td>每日三次</td><td>3</td></tr>
+              <tr><td>QID</td><td>每日四次</td><td>4</td></tr>
+              <tr><td>Q4H</td><td>每 4 小時</td><td>6</td></tr>
+              <tr><td>Q6H</td><td>每 6 小時</td><td>4</td></tr>
+              <tr><td>Q8H</td><td>每 8 小時</td><td>3</td></tr>
+              <tr><td>PRN</td><td>需要時使用</td><td>不定</td></tr>
+              <tr><td>STAT</td><td>立刻給一次</td><td>1（僅一次）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="route-codes">給藥途徑（part.nhiCode）</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>碼</th><th>意義</th></tr></thead>
+            <tbody>
+              <tr><td>PO</td><td>口服（牙科最常用）</td></tr>
+              <tr><td>EXT</td><td>外用</td></tr>
+              <tr><td>TOP</td><td>塗抹</td></tr>
+              <tr><td>INJ</td><td>注射</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 5 -->
+        <h2 id="quantity-calc">五、數量計算</h2>
+
+        <h3 id="total-volume-formula">總數量公式</h3>
+        <pre><code>sumVolume = dosage × frequency.volume × day</code></pre>
+        <p>例子：Amoxicillin 500mg TID × 3 天</p>
+        <pre><code>dosage = 1（每次 1 顆）
+frequency.volume = 3（每天 3 次）
+day = 3
+sumVolume = 1 × 3 × 3 = 9 顆</code></pre>
+
+        <h3 id="total-fee-formula">總價公式</h3>
+        <pre><code>sumFee = fee × sumVolume</code></pre>
+        <p>例子：單價 15 元 × 9 顆 = 135 元</p>
+
+        <h3 id="volume-type">volumeType 的影響</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>類型</th><th>說明</th><th>計算差異</th></tr></thead>
+            <tbody>
+              <tr><td>common</td><td>一般錠劑/膠囊</td><td>標準公式</td></tr>
+              <tr><td>lock</td><td>固定量（如整瓶）</td><td>sumVolume = 固定值</td></tr>
+              <tr><td>liquid</td><td>液體（mL）</td><td>dosage 是 mL 數</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 6 -->
+        <h2 id="controlled-drugs">六、管制藥品</h2>
+
+        <h3 id="what-is-controlled">什麼是管制藥品</h3>
+        <p>依「管制藥品管理條例」分四級。牙科會用到的主要是<strong>第四級</strong>。</p>
+
+        <h3 id="dental-controlled-drugs">牙科相關的管制藥品</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>藥品</th><th>級別</th><th>限制</th></tr></thead>
+            <tbody>
+              <tr><td>Tramadol</td><td>第四級</td><td>需管制藥品處方箋</td></tr>
+              <tr><td>Ultracet</td><td>第四級</td><td>需管制藥品處方箋</td></tr>
+              <tr><td>Codeine 含量 > 某閾值</td><td>第三/四級</td><td>需管制藥品處方箋</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="controlled-obligations">管制藥品的申報義務</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>義務</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>專用處方箋</td><td>管制藥品要用管制藥品專用處方箋</td></tr>
+              <tr><td>簿冊登記</td><td>進出量要登記</td></tr>
+              <tr><td>定期申報</td><td>每月向食藥署（TFDA）申報管制藥品使用量</td></tr>
+              <tr><td>不得連續處方</td><td>管制藥品不能開連續處方箋</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">系統支援注意</div>
+          <p>如果系統要支援管制藥品：藥品資料需要標記「是否管制」和「管制級別」；開立管制藥品時需要警示；需要產生管制藥品月報表。</p>
+        </div>
+
+        <!-- Section 7 -->
+        <h2 id="drug-interaction">七、藥品交互作用 — 牙科要注意的</h2>
+
+        <h3 id="pre-visit-check">看診前要問的</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>病人正在用的藥</th><th>牙科影響</th></tr></thead>
+            <tbody>
+              <tr><td><strong>抗凝血劑</strong>（Warfarin, NOACs）</td><td>拔牙、手術出血風險大增。可能需要停藥或調整</td></tr>
+              <tr><td><strong>雙磷酸鹽類</strong>（Alendronate）</td><td>拔牙後可能骨壞死（BRONJ）。原則上不拔，或需要特殊準備</td></tr>
+              <tr><td><strong>免疫抑制劑</strong></td><td>感染風險高，可能需要預防性抗生素</td></tr>
+              <tr><td><strong>降血壓藥（CCB 類）</strong></td><td>Nifedipine 等可能造成牙齦增生</td></tr>
+              <tr><td><strong>抗癲癇藥</strong></td><td>Phenytoin 可能造成牙齦增生</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">高風險藥物</div>
+          <p>抗凝血劑和雙磷酸鹽類是牙科最需要警覺的用藥。拔牙前務必確認病人的用藥史。</p>
+        </div>
+
+        <h3 id="drug-contraindications">藥物配伍禁忌</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>牙科開的藥</th><th>不能跟什麼併用</th><th>原因</th></tr></thead>
+            <tbody>
+              <tr><td>Metronidazole</td><td>酒精</td><td>雙硫侖反應（嚴重噁心嘔吐）</td></tr>
+              <tr><td>Ibuprofen / NSAIDs</td><td>Warfarin</td><td>增加出血風險</td></tr>
+              <tr><td>Ibuprofen / NSAIDs</td><td>Aspirin</td><td>胃出血風險</td></tr>
+              <tr><td>Amoxicillin</td><td>Methotrexate</td><td>增加 Methotrexate 毒性</td></tr>
+              <tr><td>Clindamycin</td><td>Erythromycin</td><td>拮抗作用</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="interaction-system-impact">對系統的影響</h3>
+        <p>完整的交互作用檢查需要龐大的藥品資料庫，通常由專門的藥品管理系統處理。</p>
+        <p>系統可以做的最低限度：</p>
+        <ol>
+          <li><code>customer.memo</code> 或獨立欄位記錄「用藥史」</li>
+          <li>開藥時如果有記錄的危險用藥，跳出警示</li>
+          <li>標記高風險病人（抗凝血劑、雙磷酸鹽）</li>
+        </ol>
+
+        <!-- Section 8 -->
+        <h2 id="pregnancy-drugs">八、孕婦用藥（rxWay = "5"）</h2>
+
+        <h3 id="fda-pregnancy-category">FDA 懷孕用藥分級</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>分級</th><th>安全性</th><th>牙科常用藥的分級</th></tr></thead>
+            <tbody>
+              <tr><td>A</td><td>安全</td><td>—</td></tr>
+              <tr><td>B</td><td>動物實驗安全</td><td>Acetaminophen, Amoxicillin, Cephalexin</td></tr>
+              <tr><td>C</td><td>動物實驗有風險</td><td>Ibuprofen（第一、二孕期）, Clindamycin</td></tr>
+              <tr><td>D</td><td>人體有證據有風險</td><td>Tetracycline</td></tr>
+              <tr><td>X</td><td>禁用</td><td>Methotrexate</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="pregnancy-principles">牙科孕婦用藥原則</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>原則</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>首選 Acetaminophen</td><td>最安全的止痛藥</td></tr>
+              <tr><td>避免 NSAIDs</td><td>第三孕期禁用（影響胎兒動脈導管）</td></tr>
+              <tr><td>抗生素用 Amoxicillin</td><td>B 級，相對安全</td></tr>
+              <tr><td>避免 Tetracycline</td><td>影響胎兒牙齒發育</td></tr>
+              <tr><td>局部麻醉安全</td><td>Lidocaine 可以用，但避免含 Epinephrine 過量</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="pregnancy-system">系統的處理</h3>
+        <p>當 rxWay = "5"（孕婦）時：</p>
+        <ul>
+          <li>開藥時應該檢查藥品的懷孕分級</li>
+          <li>D、X 級藥品要跳警告</li>
+          <li>申報時帶入孕婦調劑碼</li>
+        </ul>
+
+        <!-- Section 9 -->
+        <h2 id="drug-fee-billing">九、藥費申報</h2>
+
+        <h3 id="self-dispensing-fee">診所自行調劑的費用組成</h3>
+        <pre><code>藥費（prescriptionFee）
+├── 每種藥的 sumFee 加總
+│
+藥事服務費（prescriptionServiceFee）
+├── 固定點數（依健保規定）
+│
+藥品自付（prescriptionSelfFee）
+├── 自費藥品金額（如果有的話）</code></pre>
+
+        <h3 id="charge-drug-fee">Charge 裡的藥費</h3>
+        <pre><code>Charge.receive = {
+  registerFee: 150,            // 掛號費
+  selfFee: 50,                 // 部分負擔
+  prescriptionSelfFee: 0,      // 自費藥品（通常 0）
+  depositFee: 0,
+  total: 200,
+}</code></pre>
+        <p>牙科很少有自費藥品。大部分牙科用藥都有健保給付。</p>
+
+        <h3 id="zero-drug-fee">什麼時候藥費為 0</h3>
+        <ul>
+          <li>rxWay = "2"（未開處方）→ 完全沒有藥費</li>
+          <li>rxWay = "1"（交付調劑）→ 診所端藥費為 0，藥局那邊報</li>
+        </ul>
+
+        <!-- Section 10 -->
+        <h2 id="decision-tree">十、速查：開藥決策樹</h2>
+        <pre><code>這次看診需要開藥嗎？
+├── 不需要 → rxWay = "2"，drugs = []
+│
+└── 需要
+    ├── 病人是孕婦？ → rxWay = "5"，注意用藥分級
+    ├── 病人有身障手冊？ → rxWay = "4"
+    ├── 急診？ → rxWay = "6"
+    │
+    └── 一般情況
+        ├── 診所有藥？ → rxWay = "0"（自行調劑）
+        └── 診所沒藥？ → rxWay = "1"（交付調劑）</code></pre>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">最佳實踐</div>
+          <p>系統預設 rxWay 為 "2"（未開處方），醫師開第一筆藥時自動切換為 "0"（自行調劑）。特殊身份（孕婦、身障）從病人資料自動帶入。</p>
+        </div>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="13">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=13">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="12-surcharge-special.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">加成與特殊情境</span>
+          </a>
+          <a class="next" href="03-ic-card-operations.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">IC 卡操作（營運篇）</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

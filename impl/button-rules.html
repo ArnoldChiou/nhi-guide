@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>按鈕真值表 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .truth-table td.enabled { background: #f0fdf4; color: #16a34a; font-weight: 600; text-align: center; }
+    .truth-table td.disabled { background: #fef2f2; color: #dc2626; text-align: center; }
+    .truth-table td.conditional { background: #fffbeb; color: #d97706; font-weight: 500; text-align: center; }
+    .truth-table th { text-align: center; }
+    .truth-table td:first-child, .truth-table th:first-child { text-align: left; }
+    .highlight-row { outline: 3px solid var(--color-primary); outline-offset: -2px; }
+    .state-selector { display: flex; gap: var(--sp-sm); flex-wrap: wrap; margin-bottom: var(--sp-xl); }
+    .state-btn { padding: var(--sp-sm) var(--sp-lg); border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); cursor: pointer; font-size: var(--text-sm); font-family: var(--font-sans); font-weight: 500; transition: all var(--transition-fast); }
+    .state-btn:hover { border-color: var(--color-primary-light); }
+    .state-btn.active { border-color: var(--color-primary); background: var(--color-primary-bg); color: var(--color-primary); }
+  </style>
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>實作篇</span>
+          <span class="separator">/</span>
+          <span>按鈕真值表</span>
+        </nav>
+
+        <h1>NHI 按鈕真值表</h1>
+        <div class="page-meta">
+          <span class="tag">實作篇</span>
+          <span class="tag">8 min</span>
+          <span class="tag">先修：Process 狀態機</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">關於按鈕規則</div>
+          <p>就醫操作彈窗中的 5 個 NHI 按鈕（讀IC、取卡、欠卡、寫卡、退卡）的啟停狀態，以 <code>cardState</code> 為主軸查表決定。邏輯定義在 <code>visitRules.js</code> 的 <code>BTN_RULES</code> 常數中。</p>
+        </div>
+
+        <h2 id="interactive">互動式查表</h2>
+        <p>點選 cardState 即時高亮對應規則：</p>
+
+        <div class="state-selector" id="state-selector">
+          <button class="state-btn active" data-state="none">none（無卡）</button>
+          <button class="state-btn" data-state="gotCard">gotCard（已取卡）</button>
+          <button class="state-btn" data-state="exception">exception（異常卡）</button>
+          <button class="state-btn" data-state="debt">debt（欠卡）</button>
+          <button class="state-btn" data-state="ejected">ejected（已退卡）</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="truth-table" id="truth-table">
+            <thead>
+              <tr>
+                <th>cardState</th>
+                <th>讀IC</th>
+                <th>取卡</th>
+                <th>欠卡</th>
+                <th>寫卡</th>
+                <th>退卡</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-state="none">
+                <td><code>none</code></td>
+                <td class="enabled">可按</td>
+                <td class="enabled">可按</td>
+                <td class="enabled">可按</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+              </tr>
+              <tr data-state="gotCard">
+                <td><code>gotCard</code></td>
+                <td class="enabled">可按</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+                <td class="conditional">條件式</td>
+                <td class="enabled">可按</td>
+              </tr>
+              <tr data-state="exception">
+                <td><code>exception</code></td>
+                <td class="enabled">可按</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+                <td class="conditional">條件式</td>
+                <td class="enabled">可按</td>
+              </tr>
+              <tr data-state="debt">
+                <td><code>debt</code></td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+              </tr>
+              <tr data-state="ejected">
+                <td><code>ejected</code></td>
+                <td class="enabled">可按</td>
+                <td class="enabled">可按</td>
+                <td class="enabled">可按</td>
+                <td class="disabled">不可</td>
+                <td class="disabled">不可</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="writecard-condition">寫卡條件式規則</h2>
+        <div class="callout callout-warning">
+          <div class="callout-title">writeCard 啟用條件</div>
+          <p>當 <code>cardState</code> 為 <code>gotCard</code> 或 <code>exception</code> 時，writeCard 不是固定啟停，而是依動態條件判斷：</p>
+          <pre><code>(state) => state.recordState !== 'none'
+    && (state.writeState === 'none' || state.recordState === 'amended')</code></pre>
+          <p>翻譯成白話：</p>
+          <ul>
+            <li>必須<strong>有病歷</strong>（recordState 不是 'none'）</li>
+            <li><strong>且</strong>符合以下任一：
+              <ul>
+                <li>尚未寫過卡（writeState = 'none'）</li>
+                <li>已改病歷需重寫（recordState = 'amended'）</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <h2 id="scenarios">常見情境對照</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>cardState</th><th>recordState</th><th>writeState</th><th>可按的按鈕</th></tr></thead>
+            <tbody>
+              <tr><td>剛掛號，還沒插卡</td><td>none</td><td>none</td><td>none</td><td>讀IC、取卡、欠卡</td></tr>
+              <tr><td>已取卡，尚未看診</td><td>gotCard</td><td>none</td><td>none</td><td>讀IC、退卡</td></tr>
+              <tr><td>已取卡，已寫病歷</td><td>gotCard</td><td>recorded</td><td>none</td><td>讀IC、寫卡、退卡</td></tr>
+              <tr><td>已取卡，已寫卡</td><td>gotCard</td><td>recorded</td><td>written</td><td>讀IC、退卡</td></tr>
+              <tr><td>已改病歷，需重寫卡</td><td>gotCard</td><td>amended</td><td>written</td><td>讀IC、寫卡、退卡</td></tr>
+              <tr><td>欠卡看診</td><td>debt</td><td>recorded</td><td>none</td><td>（全部不可）</td></tr>
+              <tr><td>退卡後重新操作</td><td>ejected</td><td>recorded</td><td>none</td><td>讀IC、取卡、欠卡</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="source">原始碼</h2>
+        <p>邏輯定義在 <code>clinic/src/app/page/dashboard/visitRules.js</code> 的 <code>BTN_RULES</code> 常數與 <code>btnDisabled(state, action)</code> 函式。</p>
+
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="button-rules">標記為已讀</button>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="error-codes.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">錯誤碼查詢表</span>
+          </a>
+          <div></div>
+        </nav>
+      </div>
+    </main>
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+  <script>
+    // Interactive state selector
+    const buttons = document.querySelectorAll('.state-btn');
+    const rows = document.querySelectorAll('#truth-table tbody tr');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const state = btn.dataset.state;
+        rows.forEach(row => {
+          row.classList.toggle('highlight-row', row.dataset.state === state);
+        });
+      });
+    });
+
+    // Initial highlight
+    rows[0].classList.add('highlight-row');
+  </script>
+</body>
+</html>

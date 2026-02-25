@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NHI 健保知識指南</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <div class="hero">
+          <h1>NHI 健保知識指南</h1>
+          <p>專為新進工程師設計的台灣健保系統互動學習指南。從領域入門到實作細節，一步步掌握牙科 HIS 的健保申報知識。</p>
+          <div class="page-meta" style="justify-content:center">
+            <span class="tag" id="total-progress">0 / 16 已完成</span>
+            <span class="tag">預估總時間 ~4 小時</span>
+          </div>
+        </div>
+
+        <!-- Foundation -->
+        <h2 class="group-title"><span class="group-dot foundation"></span>基礎篇 — 建議先讀</h2>
+        <div class="card-grid" id="group-foundation"></div>
+
+        <!-- Clinical -->
+        <h2 class="group-title"><span class="group-dot clinical"></span>臨床篇</h2>
+        <div class="card-grid" id="group-clinical"></div>
+
+        <!-- Operations -->
+        <h2 class="group-title"><span class="group-dot operations"></span>營運篇</h2>
+        <div class="card-grid" id="group-operations"></div>
+
+        <!-- Implementation -->
+        <h2 class="group-title"><span class="group-dot implementation"></span>實作篇</h2>
+        <div class="card-grid" id="group-implementation"></div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { TOPICS, IMPL_TOPICS, ALL_TOPICS, isRead, getReadCount } from './js/app.js';
+
+    function renderCards() {
+      const groups = { foundation: [], clinical: [], operations: [], implementation: [] };
+
+      for (const t of TOPICS) {
+        groups[t.group].push(t);
+      }
+      for (const t of IMPL_TOPICS) {
+        groups[t.group].push(t);
+      }
+
+      for (const [groupKey, topics] of Object.entries(groups)) {
+        const container = document.getElementById(`group-${groupKey}`);
+        if (!container) continue;
+
+        container.innerHTML = topics.map(t => {
+          const isImpl = IMPL_TOPICS.some(it => it.id === t.id);
+          const href = isImpl ? `impl/${t.file}.html` : `topics/${t.file}.html`;
+          const read = isRead(t.id);
+          const badgeClass = read ? 'read' : 'unread';
+          const badgeText = read ? '已讀' : '未讀';
+          const num = isImpl ? '' : `<div class="card-number">${t.id}</div>`;
+
+          return `
+            <a class="card" href="${href}">
+              <div class="card-accent ${t.group}"></div>
+              ${num}
+              <div class="card-title">${t.title}</div>
+              <div class="card-desc">${t.desc}</div>
+              <div class="card-meta">
+                <span>${t.time}</span>
+                <span class="card-badge ${badgeClass}">${badgeText}</span>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+
+      // Update total progress
+      const progressEl = document.getElementById('total-progress');
+      if (progressEl) {
+        progressEl.textContent = `${getReadCount()} / ${ALL_TOPICS.length} 已完成`;
+      }
+    }
+
+    renderCards();
+  </script>
+</body>
+</html>

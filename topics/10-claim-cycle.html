@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>月結與點值 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>營運篇</span>
+          <span class="separator">/</span>
+          <span>月結與點值</span>
+        </nav>
+
+        <h1>申報週期、總額預算與點值 — 健保的錢怎麼算回來</h1>
+        <div class="page-meta">
+          <span class="tag">營運篇</span>
+          <span class="tag">15 min</span>
+          <span class="tag">先修：每日上傳</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道「上傳之後，錢怎麼算、什麼時候拿到、為什麼 1 點不等於 1 元」。涵蓋每日上傳與月結申報的差異、總額預算制、點值浮動機制、費用明細欄位、核定與申復流程、牙醫特有的申報規則。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="daily-vs-monthly">一、兩階段：每日上傳 ≠ 月結申報</h2>
+        <p>很多人搞混這兩件事：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>IC 每日上傳</th><th>月結申報</th></tr></thead>
+            <tbody>
+              <tr><td>頻率</td><td>每天</td><td>每月</td></tr>
+              <tr><td>內容</td><td>當日看診明細</td><td>當月彙總 + 申報總表</td></tr>
+              <tr><td>對象</td><td>健保署 VPN</td><td>健保署申報系統</td></tr>
+              <tr><td>目的</td><td>即時回報看診資料</td><td>正式請款</td></tr>
+              <tr><td>期限</td><td>當月內</td><td>次月 5 號前（通常）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">關鍵區別</div>
+          <p><strong>每日上傳是素材，月結申報才是正式請款。</strong></p>
+        </div>
+
+        <h3 id="monthly-claim-flow">月結申報流程</h3>
+        <pre><code>每月 1-5 號
+  ├── 彙整上個月所有已上傳的紀錄
+  ├── 產生「門診醫療費用申報總表」
+  ├── 附上明細檔（或已由每日上傳送出）
+  ├── 透過健保申報系統送出
+  └── 等待健保署審核</code></pre>
+
+        <h3 id="monthly-system-impact">對系統的影響</h3>
+        <p>系統需要能：</p>
+        <ol>
+          <li>查詢某月所有已上傳紀錄的彙總（筆數、總點數）</li>
+          <li>標記已完成月結申報的月份</li>
+          <li>產生申報總表需要的統計資料</li>
+        </ol>
+
+        <!-- Section 2 -->
+        <h2 id="total-budget">二、牙醫門診總額</h2>
+
+        <h3 id="what-is-total-budget">什麼是總額預算</h3>
+        <p>健保不是「你報多少給多少」。台灣健保採<strong>總額預算制</strong>：</p>
+        <pre><code>健保署每年跟各醫事團體協商
+  ├── 牙醫全年預算 = XXX 億
+  ├── 分成 4 季
+  └── 每季再分到各區（台北區、北區、中區、南區、高屏區、東區）</code></pre>
+        <p>意思是：<strong>這一季所有牙醫診所的健保給付總額有上限。</strong></p>
+
+        <h3 id="why-care-about-budget">為什麼要知道這個</h3>
+        <p>因為總額有限，所以：</p>
+        <ul>
+          <li>如果所有診所報的點數加起來超過預算 → 每點的價值會縮水</li>
+          <li>如果加起來剛好或不到 → 每點接近 1 元</li>
+        </ul>
+        <p>這就是「點值浮動」的原因。</p>
+
+        <!-- Section 3 -->
+        <h2 id="point-value">三、點值 — 1 點不等於 1 元</h2>
+
+        <h3 id="point-value-calc">點值怎麼算</h3>
+        <pre><code>某季點值 = 該季總額預算 &divide; 該季所有診所申報的總點數</code></pre>
+        <p>例子：</p>
+        <ul>
+          <li>某季預算：100 億</li>
+          <li>所有診所申報：110 億點</li>
+          <li>點值 = 100 / 110 = <strong>0.909 元/點</strong></li>
+        </ul>
+        <p>所以你報了 1,000 點，實際只拿到 909 元。</p>
+
+        <h3 id="historical-point-value">歷年牙醫點值參考</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>年度</th><th>大約點值</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>近年</td><td>0.85 - 1.0</td><td>多數時候在 0.9 左右</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>點值每季結算後才知道確切數字，通常在該季結束後 2-3 個月公布。</p>
+
+        <h3 id="point-value-system-impact">對系統的影響</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>需求</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td><code>record.fee.outpatientPointValue</code></td><td>存「申報點數」，不是金額</td></tr>
+              <tr><td><code>record.fee.reportingPointValue</code></td><td>存「申報總點數」</td></tr>
+              <tr><td>營收報表</td><td>點數 x 預估點值 = 預估營收</td></tr>
+              <tr><td>歷史比對</td><td>需要知道每季實際點值，才能算真正營收</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">重要觀念</div>
+          <p>系統存的是<strong>點數</strong>，不是金額。要轉成金額必須乘上點值，而點值是<strong>事後才知道</strong>的。</p>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="fee-fields">四、費用明細的 12 個欄位</h2>
+        <p><code>record.fee</code> 有 12 個欄位，每個代表不同的費用分類：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>欄位</th><th>名稱</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td><code>examFee</code></td><td>診察費</td><td>初診/複診費（健保給付部分）</td></tr>
+              <tr><td><code>examSelfFee</code></td><td>診察費自付</td><td>病人自付的診察費差額</td></tr>
+              <tr><td><code>treatFee</code></td><td>處置費</td><td>處置碼合計點數</td></tr>
+              <tr><td><code>prescriptionFee</code></td><td>藥費</td><td>藥品合計點數</td></tr>
+              <tr><td><code>prescriptionServiceFee</code></td><td>藥事服務費</td><td>調劑費</td></tr>
+              <tr><td><code>prescriptionSelfFee</code></td><td>藥品自付</td><td>自費藥品金額</td></tr>
+              <tr><td><code>nhiStatusSelfFee</code></td><td>身份自付</td><td>因身份別產生的差額</td></tr>
+              <tr><td><code>nhiSelfFee</code></td><td>健保自付</td><td>健保規定的自付差額</td></tr>
+              <tr><td><code>defNhiSelfFee</code></td><td>預設自付</td><td>預設的健保自付額</td></tr>
+              <tr><td><code>defExamSelfFee</code></td><td>預設診察自付</td><td>預設的診察費自付</td></tr>
+              <tr><td><code>defPrescriptionSelfFee</code></td><td>預設藥品自付</td><td>預設的藥品自付</td></tr>
+              <tr><td><code>outpatientPointValue</code></td><td>門診點數</td><td>這筆掛號的門診合計點數</td></tr>
+              <tr><td><code>reportingPointValue</code></td><td>申報點數</td><td>實際向健保署申報的點數</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="reporting-vs-outpatient">申報點數 vs 門診點數</h3>
+        <p>兩者通常相同，但某些情況不同：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>outpatientPointValue</th><th>reportingPointValue</th></tr></thead>
+            <tbody>
+              <tr><td>一般看診</td><td>800</td><td>800</td></tr>
+              <tr><td>有加成（5 歲以下 30%）</td><td>800</td><td>1040</td></tr>
+              <tr><td>部分核刪</td><td>800</td><td>600（被扣了 200）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 5 -->
+        <h2 id="payment-timeline">五、從看診到拿錢的時間軸</h2>
+        <pre><code>7 月 1 日    看診，寫卡
+7 月 1 日    IC 每日上傳
+  ...
+7 月 31 日   月底
+
+8 月 1-5 日  月結申報（送 7 月份資料）
+8 月中       健保署開始審查
+9 月         健保署核定（通知核刪項目）
+10 月        撥款（7 月份的錢終於到）
+
+隔年 3 月    該季點值確定，多退少補</code></pre>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">現金流壓力</div>
+          <p><strong>看診到拿錢，至少 3 個月。</strong>這也是為什麼診所的現金流壓力大 — 健保收入有 3 個月的延遲。</p>
+        </div>
+
+        <!-- Section 6 -->
+        <h2 id="adjudication">六、核定通知與爭議</h2>
+
+        <h3 id="adjudication-notice">核定通知書</h3>
+        <p>健保署審查完後會發「核定通知書」，列出：</p>
+        <ul>
+          <li>申報筆數</li>
+          <li>核准筆數</li>
+          <li>核刪筆數與原因</li>
+          <li>應付金額</li>
+        </ul>
+
+        <h3 id="dispute-process">不服怎麼辦</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>步驟</th><th>期限</th><th>做法</th></tr></thead>
+            <tbody>
+              <tr><td>申復</td><td>收到通知後 60 天</td><td>提出佐證資料，說明為什麼不該核刪</td></tr>
+              <tr><td>爭審</td><td>申復不成</td><td>向爭議審議委員會申請</td></tr>
+              <tr><td>行政訴訟</td><td>爭審不成</td><td>走法律途徑</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="appeal-data">申復需要的資料</h3>
+        <p>這就是為什麼系統要保留：</p>
+        <ul>
+          <li>完整的病歷紀錄（chiefComplaint、checkFinding）</li>
+          <li>影像資料</li>
+          <li>上傳 Log（XML 內容）</li>
+          <li>寫卡時的簽章資料</li>
+        </ul>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">切記</div>
+          <p><a href="06-billing-compliance.html">申報合規</a>提過的「病歷沒寫的等於沒做」，在申復時尤其重要。</p>
+        </div>
+
+        <!-- Section 7 -->
+        <h2 id="dental-billing-rules">七、特殊計費：牙醫特有的申報規則</h2>
+
+        <h3 id="multi-code">同一次可報多碼</h3>
+        <p>牙科一次看診可以報多個處置碼（不像內科通常只報診察費 + 藥費）：</p>
+        <pre><code>一次看診：
+├── 00201C  複診診察費        180 點
+├── 89001C  銀粉充填（一面）   800 點
+├── 89004C  複合樹脂（前牙）   800 點
+├── 96001C  局部麻醉           200 點
+└── 合計                      1,980 點</code></pre>
+
+        <h3 id="mutually-exclusive-codes">但有些碼互斥</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>碼 A</th><th>碼 B</th><th>規則</th></tr></thead>
+            <tbody>
+              <tr><td>89001C-89005C（補牙）</td><td>96001C（麻醉）</td><td>補牙碼已含麻醉，不得重複報</td></tr>
+              <tr><td>91004C（全口洗牙）</td><td>91003C（局部洗牙）</td><td>同日不能同時報</td></tr>
+              <tr><td>92013C（簡單拔牙）</td><td>92014C（複雜拔牙）</td><td>同一顆牙只能報一個</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="tooth-position-billing">牙位影響計費</h3>
+        <p>同一個處置碼，因牙位不同可以分開報：</p>
+        <pre><code>補牙 #14（右上第一小臼齒）→ 89001C x 1
+補牙 #25（左上第二小臼齒）→ 89001C x 1
+→ 兩顆分別報，合計 2 次 89001C ✓</code></pre>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">注意</div>
+          <p>但同一顆牙同一天不能報兩次同樣的碼。</p>
+        </div>
+
+        <!-- Section 8 -->
+        <h2 id="system-design-impact">八、對系統設計的影響</h2>
+
+        <h3 id="reports-needed">需要的報表功能</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>報表</th><th>用途</th><th>資料來源</th></tr></thead>
+            <tbody>
+              <tr><td>每日申報統計</td><td>今天上傳了幾筆、多少點</td><td>icDaily + treatRecords</td></tr>
+              <tr><td>月報</td><td>當月合計筆數、點數</td><td>彙總</td></tr>
+              <tr><td>核刪追蹤</td><td>哪些筆被核刪、原因</td><td>人工輸入或對接健保署</td></tr>
+              <tr><td>營收預估</td><td>點數 x 預估點值</td><td>fee.reportingPointValue x 點值</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="data-locking">資料鎖定</h3>
+        <p>月結申報後，該月的資料原則上不應再修改（已經送出去了）。系統要考慮：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>狀態</th><th>可否修改</th></tr></thead>
+            <tbody>
+              <tr><td>尚未 IC 上傳</td><td>可自由修改</td></tr>
+              <tr><td>已 IC 上傳，未月結</td><td>可修改後重傳</td></tr>
+              <tr><td>已月結申報</td><td>需要走「申報更正」流程</td></tr>
+              <tr><td>已核定</td><td>只能走申復</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">目前系統限制</div>
+          <p>目前系統沒有「月結」狀態的概念，未來如果要防止誤改已申報資料，需要加入。</p>
+        </div>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="10">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=10">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="09-daily-upload.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">每日上傳</span>
+          </a>
+          <a class="next" href="06-billing-compliance.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">申報合規</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

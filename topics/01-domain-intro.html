@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>領域入門 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>基礎篇</span>
+          <span class="separator">/</span>
+          <span>領域入門</span>
+        </nav>
+
+        <h1>健保 IC / EMR 上傳 — 領域入門</h1>
+        <div class="page-meta">
+          <span class="tag">基礎篇</span>
+          <span class="tag">15 min</span>
+          <span class="tag">無先修</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道健保上傳是什麼、為什麼要做、IC 和 EMR 差在哪。這是整個 NHI 知識體系的起點。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="why-upload">一、為什麼看完診還不能結束</h2>
+        <p>台灣的全民健保是「先看診、後申報」模式。病人在診所只付一小部分費用（部分負擔，通常幾十到幾百塊），剩下的大頭是診所<strong>事後向健保署請款</strong>的。</p>
+        <p>所以診所每天結束營業後，必須做兩件事：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>動作</th><th>傳給誰</th><th>目的</th></tr></thead>
+            <tbody>
+              <tr><td>IC 每日上傳</td><td>健保署</td><td>「我今天看了這些病人，請撥款給我」</td></tr>
+              <tr><td>EMR 上傳</td><td>電子病歷平台</td><td>「這是病歷紀錄，依法保存」</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">一句話記住</div>
+          <p><strong>IC 上傳是為了拿錢，EMR 上傳是為了合規。</strong></p>
+        </div>
+
+        <!-- Section 2 -->
+        <h2 id="ic-card">二、健保卡在幹嘛</h2>
+        <p>健保卡不只是身份證明。它是一張<strong>有儲存空間的 IC 晶片卡</strong>。</p>
+        <p>病人來看診的過程中，系統對健保卡做四個動作：</p>
+
+        <ol>
+          <li><strong>取卡</strong> — 跟健保署取得就醫序號（代表「這張卡的第 N 次看診」）</li>
+          <li><strong>讀IC</strong> — 讀出卡片上的基本資料、過去就醫紀錄、重大傷病註記</li>
+          <li><strong>寫卡</strong> — 看完診後，把這次的處置和處方<strong>寫回卡片晶片</strong></li>
+          <li><strong>退卡</strong> — 如果病人沒看診就走了，把序號歸還給健保署</li>
+        </ol>
+
+        <p>寫卡時會產生一組「<strong>安全簽章</strong>」，這是健保署驗證「這筆紀錄確實是在診所的讀卡機上操作的」的依據。</p>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">重要</div>
+          <p>沒有安全簽章 = 健保署不認這筆申報。簽章不是軟體算出來的，是<strong>卡片晶片跟讀卡機之間的硬體互動</strong>產生的。偽造簽章是違法的。</p>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">延伸閱讀</div>
+          <p>取卡、讀IC、寫卡、退卡的詳細流程和欄位對照 → <a href="03-ic-card-operations.html">03 IC 卡操作</a></p>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="ic-upload">三、IC 每日上傳</h2>
+
+        <h3 id="ic-vs-write">寫卡跟上傳是兩件事</h3>
+        <p>因為健保卡的儲存空間極有限（只能存最近幾次就醫紀錄），健保署不會從卡片收集資料。真正的申報是透過<strong>網路上傳</strong>。</p>
+
+        <h3 id="ic-flow">整個流程</h3>
+        <pre><code>病人插卡 → 取卡 + 讀IC → 看診 → 醫師開處置/處方 → 寫卡（產生簽章）
+                                                   ↓
+                                             存到診所系統資料庫
+                                                   ↓
+                                       每天營業結束後，整批打包成 XML
+                                                   ↓
+                                         透過健保 VPN 上傳到健保署</code></pre>
+
+        <h3 id="vpn">關於 VPN</h3>
+        <p>健保署的 VPN 不是一般的 VPN（不是 OpenVPN 那種）。它是健保署在每間診所安裝的<strong>專用設備或軟體</strong>，形成一條專線通道。</p>
+        <p>這代表：</p>
+        <ul>
+          <li>不走公網，走專線</li>
+          <li>不需要 API Key 之類的認證，<strong>通道本身就是認證</strong></li>
+          <li>VPN 設備壞了就傳不了，要等健保署的人來修</li>
+        </ul>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">工程師角色</div>
+          <p>軟體工程師碰不到 VPN 本身，只需要知道：系統把 XML 用 HTTP POST 送到一個內網網址，剩下的 VPN 設備會處理。</p>
+        </div>
+
+        <h3 id="batch">整批送</h3>
+        <p>IC 上傳是把當天所有看診紀錄打包成<strong>一個 XML 檔</strong>一次送出，不是一筆一筆送。</p>
+        <ul>
+          <li>成功 → 全部成功</li>
+          <li>失敗 → 全部失敗，要整批重傳</li>
+        </ul>
+
+        <h3 id="d21">XML 格式與民國年</h3>
+        <p>健保署規定的格式叫 <strong>D21 格式</strong>，內容是 XML。所有日期必須用<strong>民國年</strong>。</p>
+        <p>例如 <code>2025-07-01</code> 要轉成 <code>1140701</code>。這不是偏好，是硬性規格。</p>
+
+        <!-- Section 4 -->
+        <h2 id="emr-upload">四、EMR 上傳</h2>
+
+        <h3 id="emr-vs-ic">IC 都傳了，EMR 又在傳什麼？</h3>
+        <p>兩個系統傳的內容有重疊，但目的完全不同：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>IC 上傳</th><th>EMR 上傳</th></tr></thead>
+            <tbody>
+              <tr><td><strong>內容重心</strong></td><td>費用、處置碼、健保點數</td><td>主訴、診斷、完整臨床病歷</td></tr>
+              <tr><td><strong>傳給誰</strong></td><td>健保署</td><td>電子病歷平台（第三方廠商）</td></tr>
+              <tr><td><strong>法規依據</strong></td><td>健保申報，為了請款</td><td>醫療法，病歷保存義務</td></tr>
+              <tr><td><strong>格式</strong></td><td>XML（健保署規定的 D21）</td><td>JSON（平台自訂）</td></tr>
+              <tr><td><strong>網路</strong></td><td>健保專用 VPN</td><td>一般公網 HTTPS</td></tr>
+              <tr><td><strong>認證方式</strong></td><td>VPN 通道本身</td><td>API Key / Bearer Token</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="emr-platform">EMR 平台不是政府的</h3>
+        <p>EMR 平台是<strong>第三方廠商</strong>提供的雲端病歷保存服務。不同診所可能用不同廠商，所以 EMR 的 API 規格會隨廠商而異。</p>
+
+        <h3 id="emr-per-record">逐筆送</h3>
+        <p>EMR 是一筆掛號一個 API call。某一筆失敗不影響其他筆，但 100 筆就是 100 個 HTTP request。</p>
+
+        <h3 id="emr-delete">支援刪除重傳</h3>
+        <p>醫師事後修改病歷時，要先去 EMR 平台刪掉舊的紀錄，再傳新版的。IC 上傳沒有這個概念（整批覆蓋）。</p>
+
+        <!-- Section 5 -->
+        <h2 id="two-doctors">五、兩個醫師欄位</h2>
+        <p>掛號資料上有兩個醫師：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>欄位</th><th>代表</th><th>用在哪</th></tr></thead>
+            <tbody>
+              <tr><td><code>doctorId</code></td><td>實際看診的醫師</td><td>EMR 上傳</td></tr>
+              <tr><td><code>nhiDoctorId</code></td><td>健保申報掛名的醫師</td><td>IC 上傳</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">實務場景</div>
+          <p>陳醫師是實習醫師 / 支援醫師，今天他幫病人做了根管治療。但健保申報規定，必須掛在有執照的<strong>負責醫師</strong>王醫師名下。</p>
+          <ul>
+            <li><code>doctorId</code> = 陳醫師（實際操作者）</li>
+            <li><code>nhiDoctorId</code> = 王醫師（申報名義人）</li>
+          </ul>
+          <p><strong>IC 上傳用 nhiDoctorId，EMR 上傳用 doctorId。搞混會出事。</strong></p>
+        </div>
+
+        <!-- Section 6 -->
+        <h2 id="owe-card">六、「欠卡」</h2>
+        <p>病人忘記帶健保卡，但牙痛不能等。診所可以先看診，讓病人下次來再補插卡。這叫「<strong>欠卡</strong>」。</p>
+        <p>欠卡的連鎖影響：</p>
+        <ol>
+          <li>沒插卡 → 沒有取卡 / 寫卡 → 這筆 IC 上傳會缺簽章</li>
+          <li>病人下次回來帶卡 → 補取卡、補寫卡、拿到簽章 → 再上傳</li>
+          <li>超過期限沒補卡 → 診所自己吸收那筆費用，健保署不給錢</li>
+        </ol>
+        <p>所以系統需要追蹤「這個病人欠卡了沒」，提醒櫃台。</p>
+
+        <!-- Section 7 -->
+        <h2 id="retransmit">七、重傳機制</h2>
+
+        <h3 id="when-retransmit">什麼時候要重傳？</h3>
+        <pre><code>醫師看完診 → 系統紀錄 → 當天上傳（IC + EMR）
+               ↓
+       隔天醫師發現診斷碼開錯了
+               ↓
+         修改看診紀錄
+               ↓
+   系統自動把上傳狀態重置為「未上傳」
+               ↓
+     下次執行上傳時自動帶出這筆</code></pre>
+
+        <h3 id="retransmit-diff">IC 和 EMR 的重傳方式不同</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>IC 重傳</th><th>EMR 重傳</th></tr></thead>
+            <tbody>
+              <tr><td><strong>做法</strong></td><td>整批重新送，覆蓋舊的</td><td>先呼叫 DELETE 刪掉舊的，再 POST 新的</td></tr>
+              <tr><td><strong>觸發</strong></td><td>record 有異動 → 自動重置狀態</td><td>同左</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">為什麼任何異動都觸發重傳？</div>
+          <p>目前系統不區分「改了什麼欄位」，只要 record 有動就重傳。這是保守策略：</p>
+          <ul>
+            <li><strong>漏傳</strong> = 申報金額錯誤 = 被健保署追繳罰款 → 嚴重</li>
+            <li><strong>多傳</strong> = 浪費一點流量，舊資料被覆蓋 → 無害</li>
+          </ul>
+          <p>寧可多傳，不要漏傳。</p>
+        </div>
+
+        <!-- Section 8 -->
+        <h2 id="reference">八、快速對照表</h2>
+        <p>碰到這些東西時，知道它是什麼就好：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>你會看到的</th><th>它其實是</th></tr></thead>
+            <tbody>
+              <tr><td><code>icReadCard</code> / <code>secSign</code></td><td>取卡 / 寫卡時硬體產生的安全簽章，不是軟體算的</td></tr>
+              <tr><td><code>icDaily</code></td><td>健保申報用，XML 格式，當天整批送，走 VPN 專線</td></tr>
+              <tr><td><code>emr</code></td><td>病歷保存用，JSON 格式，逐筆送，走公網 API</td></tr>
+              <tr><td><code>nhiDoctorId</code></td><td>申報掛名醫師，不一定是實際看診的人</td></tr>
+              <tr><td><code>isOweCard</code></td><td>病人沒帶健保卡，後續要補取卡、補寫卡</td></tr>
+              <tr><td>民國年 (<code>1140701</code>)</td><td>健保署全用民國年，所有日期都要轉</td></tr>
+              <tr><td>D21 格式</td><td>健保署規定的 XML 結構規格名稱</td></tr>
+              <tr><td><code>isUploaded</code> / <code>uploadAt</code></td><td>追蹤每筆紀錄的上傳狀態，record 改了就自動重置</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 9 -->
+        <h2 id="myths">九、常見誤解</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>誤解</th><th>事實</th></tr></thead>
+            <tbody>
+              <tr><td>「IC 上傳就是把卡的內容傳上去」</td><td>寫卡跟上傳是兩件獨立的事。寫卡是寫進卡片晶片，上傳是產生 XML 送到健保署</td></tr>
+              <tr><td>「EMR 上傳失敗就拿不到錢」</td><td>拿錢靠 IC 上傳。EMR 是病歷法規要求，跟請款無關</td></tr>
+              <tr><td>「VPN 就是 OpenVPN 那種」</td><td>是健保署提供的專用設備/軟體，軟體工程師只管送 HTTP 到內網網址</td></tr>
+              <tr><td>「安全簽章可以用程式產生」</td><td>簽章是卡片晶片跟讀卡機的硬體互動產物，無法也不可軟體偽造</td></tr>
+              <tr><td>「上傳失敗就補送失敗那筆」</td><td>IC 上傳是整批的，失敗要整批重送，不能只補一筆</td></tr>
+              <tr><td>「IC 和 EMR 傳的東西一樣」</td><td>有重疊但重心不同。IC 偏費用申報，EMR 偏完整臨床紀錄</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 10 -->
+        <h2 id="learning-path">十、建議的學習路徑</h2>
+        <ol>
+          <li><strong>先讀這份</strong>，建立心智模型</li>
+          <li>讀 <a href="02-design-concerns.html">02 設計考量</a>，知道實作時會踩哪些坑</li>
+          <li>讀 <a href="03-ic-card-operations.html">03 IC 卡操作</a>，了解硬體互動細節</li>
+          <li>讀 <a href="../impl/state-machine.html">Process 狀態機</a>，理解系統的狀態管理</li>
+        </ol>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="01">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=01">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <div></div>
+          <a class="next" href="02-design-concerns.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">設計考量</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

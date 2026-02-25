@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>申報合規 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>營運篇</span>
+          <span class="separator">/</span>
+          <span>申報合規</span>
+        </nav>
+
+        <h1>申報合規與核刪 — 不被退件的基本功</h1>
+        <div class="page-meta">
+          <span class="tag">營運篇</span>
+          <span class="tag">15 min</span>
+          <span class="tag">先修：<a href="05-nhi-vs-self-pay.html">健保 vs 自費</a></span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道健保申報怎樣會被退件、自費收費的法規要求，以及這些規則如何影響系統設計。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="consent-form">一、自費同意書</h2>
+
+        <h3 id="legal-basis">法律依據</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>法條</th><th>規定</th></tr></thead>
+            <tbody>
+              <tr><td>醫療法 &sect;63</td><td>手術前須說明原因、成功率、風險，取得病人書面同意（手術同意書 + 麻醉同意書）</td></tr>
+              <tr><td>醫療法 &sect;64</td><td>侵入性檢查或治療，須告知並取得書面同意</td></tr>
+              <tr><td>醫療法 &sect;22</td><td>不得超額收費或巧立名目，違者罰 NT$50,000 - 250,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="consent-requirements">自費同意書的要求</h3>
+        <p>自費項目<strong>必須在治療前</strong>完成以下流程：</p>
+        <ol>
+          <li><strong>告知</strong> — 向病人說明：這個項目不在健保給付範圍、費用多少、替代方案（有健保選項的話）</li>
+          <li><strong>簽署</strong> — 病人簽自費同意書</li>
+          <li><strong>留存</strong> — 同意書留在診所備查</li>
+        </ol>
+
+        <h3 id="consent-validity">效期</h3>
+        <p>手術同意書簽署後 <strong>3 個月</strong>內有效。超過要重新簽。</p>
+
+        <h3 id="consent-mistakes">常見錯誤</h3>
+        <div class="callout callout-danger">
+          <div class="callout-title">常見錯誤</div>
+          <ul>
+            <li>做完才補簽 → 法律上無效</li>
+            <li>口頭同意沒書面 → 舉證困難</li>
+            <li>沒告知有健保替代方案 → 病人可主張退費</li>
+          </ul>
+        </div>
+
+        <p>牙醫師公會全聯會有提供參考範本（牙醫診所自費同意書、牙周炎病人自費同意書），診所可以參考或直接採用。</p>
+
+        <!-- Section 2 -->
+        <h2 id="price-disclosure">二、自費價格公告</h2>
+
+        <h3 id="posting-obligation">院所張貼義務</h3>
+        <p>醫療法規定：醫療機構必須在院內<strong>公開揭示</strong>收費標準。</p>
+        <p>實務做法：</p>
+        <ul>
+          <li>候診區或櫃台張貼自費價目表</li>
+          <li>診間內放置價目說明</li>
+          <li>官網公布（越來越多診所這樣做）</li>
+        </ul>
+
+        <h3 id="city-standards">各縣市核定標準</h3>
+        <p>自費價格不是診所隨便定的。各縣市衛生局會核定<strong>自費收費標準表</strong>：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>縣市</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>台北市</td><td>衛生局核定，有公開的牙科收費標準表</td></tr>
+              <tr><td>新北市</td><td>特殊材料 NT$10,000 以下可加成 15%-50%；以上需醫審會核准</td></tr>
+              <tr><td>台中市</td><td>衛生局公告，定期更新</td></tr>
+              <tr><td>各縣市</td><td>標準不同，需個別查詢</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="comparison-platform">衛福部全國比價平台</h3>
+        <p>衛福部已建立「全國性醫療費用資訊平台」，病人可以跨院比較自費價格。</p>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">對診所的影響</div>
+          <p>定價太離譜會被比較出來。</p>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="receipt-tax">三、收據與報稅</h2>
+
+        <h3 id="receipt-rules">收據開立規則</h3>
+        <ul>
+          <li>自費項目<strong>必須開收據</strong></li>
+          <li>單項超過 NT$1,000 須列明項目名稱和單價</li>
+          <li>收據上要有該次就醫的健保卡就醫序號</li>
+          <li>病人有權要求<strong>費用明細</strong>（衛福部函釋）</li>
+        </ul>
+
+        <h3 id="tax-deduction">所得稅扣除</h3>
+        <p>自費醫療費用可以列入<strong>列舉扣除額</strong>，且<strong>沒有上限</strong>。但有條件：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>條件</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>必須是醫療必要</td><td>因牙病而治療，不是為了美容</td></tr>
+              <tr><td>需要診斷證明</td><td>醫師開立診斷證明書，載明治療原因</td></tr>
+              <tr><td>非美容目的</td><td>美白、純美觀貼片不能報</td></tr>
+              <tr><td>扣除保險給付</td><td>有買商業保險理賠的部分要扣掉</td></tr>
+              <tr><td>合格機構</td><td>健保特約或公立醫療機構</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="tax-eligible">可報稅 vs 不可報稅</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>可列舉扣除</th><th>條件</th></tr></thead>
+            <tbody>
+              <tr><td>植牙（因缺牙）</td><td>✓</td><td>需診斷證明載明醫療必要</td></tr>
+              <tr><td>全瓷冠（根管後）</td><td>✓</td><td>根管治療後的必要修復</td></tr>
+              <tr><td>矯正（咬合不正）</td><td>✓</td><td>需診斷為功能性問題，非純美觀</td></tr>
+              <tr><td>美白</td><td>✗</td><td>美容目的</td></tr>
+              <tr><td>純美觀貼片</td><td>✗</td><td>美容目的</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">重點</div>
+          <p>同樣是矯正，醫師診斷寫「咬合不正影響咀嚼功能」可以報稅，寫「美觀需求」就不行。差在診斷證明怎麼寫。</p>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="claim-review">四、健保核刪</h2>
+
+        <h3 id="what-is-review">什麼是核刪</h3>
+        <p>健保署會審查診所送出的申報資料，認為不合理的就「核刪」— 拒絕給付。這是健保法 &sect;63 賦予的權力。</p>
+
+        <h3 id="review-types">審查類型</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>類型</th><th>做法</th><th>核刪回推</th></tr></thead>
+            <tbody>
+              <tr><td><strong>事前審查</strong></td><td>特定項目須事先申請核准才能做</td><td>—</td></tr>
+              <tr><td><strong>隨機抽審</strong></td><td>每月隨機抽一定比例的申報案件</td><td>✓ 有回推放大</td></tr>
+              <tr><td><strong>立意抽審</strong></td><td>針對異常申報模式的特定案件</td><td>✗ 不回推</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="extrapolation">回推放大 — 為什麼隨機抽審最可怕</h3>
+        <p>假設健保署抽了 100 筆，核刪了 10 筆（核刪率 10%）。不是只扣那 10 筆的錢，而是<strong>用核刪率回推到整個月的申報量</strong>。</p>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">回推放大範例</div>
+          <ul>
+            <li>某月總申報：1,000 筆，共 500 萬點</li>
+            <li>抽審 100 筆，核刪 10 筆 = 核刪率 10%</li>
+            <li>回推：500 萬 &times; 10% = <strong>50 萬點被扣</strong></li>
+          </ul>
+          <p>所以一筆被核刪，影響的不只那一筆。</p>
+        </div>
+
+        <!-- Section 5 -->
+        <h2 id="common-rejections">五、常見被核刪的原因</h2>
+
+        <h3 id="incomplete-record">1. 病歷記載不完整</h3>
+        <blockquote><p>「病歷沒寫的，等於沒做。」</p></blockquote>
+        <p>健保審查醫師看的是病歷紀錄，不是去問病人。如果：</p>
+        <ul>
+          <li>主訴（chiefComplaint）沒寫</li>
+          <li>檢查發現（checkFinding）沒寫</li>
+          <li>只有處置碼，沒有臨床描述</li>
+        </ul>
+        <p>→ 審查醫師會認為「沒有足夠的臨床依據支持這個處置」→ 核刪。</p>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">對系統的意義</div>
+          <p>EMR 上傳的 <code>chiefComplaint</code> 和 <code>checkFinding</code> 不只是「有填就好」，它是核刪攻防的關鍵證據。</p>
+        </div>
+
+        <h3 id="code-mismatch">2. 診斷碼 &times; 處置碼不配對</h3>
+        <p><a href="04-medical-record.html">04 病歷結構</a>提過的「配對規則」。常見錯誤：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>處置</th><th>錯誤診斷碼</th><th>正確診斷碼</th></tr></thead>
+            <tbody>
+              <tr><td>根管治療 90001C</td><td>K02.9（蛀牙）</td><td>K04.02（不可逆性牙髓炎）</td></tr>
+              <tr><td>切開排膿 92003C</td><td>K05.10（牙齦炎）</td><td>K04.7（根尖周膿腫）</td></tr>
+              <tr><td>牙周翻瓣 91006C</td><td>K03.6（牙結石）</td><td>K05.30（慢性牙周炎）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">對系統的意義</div>
+          <p>理想情況下，系統在醫師選擇處置碼時，應該提示合理的 ICD-10 配對，或至少在申報前檢查。</p>
+        </div>
+
+        <h3 id="over-frequency">3. 超頻率申報</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>頻率限制</th><th>常見錯誤</th></tr></thead>
+            <tbody>
+              <tr><td>全口洗牙 91004C</td><td>每 180 天</td><td>病人在 A 診所洗完，未滿 180 天又在 B 診所洗</td></tr>
+              <tr><td>覆髓 89006C</td><td>同一顆牙每 6 個月</td><td>短期內重複做</td></tr>
+              <tr><td>環口 X 光 01271C</td><td>有間隔限制</td><td>短期內重複拍</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">對系統的意義</div>
+          <p>系統查得到自己診所的歷史紀錄，但查不到病人在其他診所的紀錄。所以讀IC（讀取卡片上的就醫紀錄）很重要 — 可以看到病人最近在別家做了什麼。</p>
+        </div>
+
+        <h3 id="duplicate-claim">4. 重複申報</h3>
+        <p>同一個病人、同一天、同一個處置，報了兩次。可能是系統 bug 或人工疏失。</p>
+
+        <h3 id="level-mismatch">5. 申報項目超出院所層級</h3>
+        <p>有些處置只有「醫院」層級可以申報，「診所」不行。例如部分牙周手術。</p>
+
+        <!-- Section 6 -->
+        <h2 id="system-requirements">六、對系統的影響 — 工程師要知道的</h2>
+        <p>上面講的規則，轉換成系統需求就是：</p>
+
+        <h3 id="must-have">必須做的</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>需求</th><th>原因</th><th>影響模組</th></tr></thead>
+            <tbody>
+              <tr><td>診斷碼 &times; 處置碼配對檢查</td><td>配錯會被核刪</td><td>Record（前端選碼時）</td></tr>
+              <tr><td>洗牙頻率提醒</td><td>超頻會被退件</td><td>Regist / Record</td></tr>
+              <tr><td>病歷必填欄位提醒</td><td>沒寫 = 核刪</td><td>Record（chiefComplaint, checkFinding）</td></tr>
+              <tr><td>自費同意書追蹤</td><td>法規要求</td><td>Charge / Record</td></tr>
+              <tr><td>收據開立</td><td>法規要求</td><td>Charge</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="should-have">應該做的</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>需求</th><th>原因</th><th>影響模組</th></tr></thead>
+            <tbody>
+              <tr><td>區分健保/自費處置的標記</td><td>IC 上傳只送健保項目</td><td>treatRecords</td></tr>
+              <tr><td>讀IC 後比對歷史紀錄</td><td>防止跨院超頻</td><td>Customer / Record</td></tr>
+              <tr><td>核刪統計報表</td><td>讓診所追蹤核刪率</td><td>Log / 報表</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="upload-logic">上傳邏輯的差異</h3>
+        <pre><code>一筆 treatRecord：
+├── 是健保處置？
+│   ├── 是 → IC 上傳（含 nhiCode, fee, secSign）
+│   │       EMR 上傳（含臨床內容）
+│   └── 否（自費）→ 不進 IC 上傳
+│                    EMR 上傳看廠商規定</code></pre>
+
+        <p><strong>自費處置不需要寫卡、不需要 IC 上傳。</strong>但 EMR 上傳要不要包含自費處置，取決於 EMR 平台的規格 — 有的平台要全部紀錄（含自費），有的只要健保。</p>
+
+        <!-- Section 7 -->
+        <h2 id="scenario">七、常見情境串接</h2>
+        <p>把前幾份文件的知識串在一起，看一個完整場景：</p>
+
+        <h3 id="scenario-detail">場景：病人來拔智齒 + 做植牙諮詢</h3>
+        <pre><code>1. 掛號
+   → 取卡、讀IC（看上次洗牙日期）
+   → process = 1（候診）
+
+2. 看診
+   → 主訴：「右下智齒腫痛 + 左下缺牙想植牙」
+   → 檢查：「#48 阻生，需拔除；#36 缺牙」
+   → 診斷碼：K01.1（阻生牙）
+   → process = 2（看診中）
+
+3. 處置
+   → treatRecords[0]: 92016C 阻生齒拔除 #48  ← 健保
+   → treatRecords[1]: 96001C 局部麻醉          ← 健保
+   → 植牙今天不做，只諮詢和排計畫
+   → process = 3 → 4（處置完成）
+
+4. 開藥
+   → rxWay = "0"（自行調劑）
+   → Amoxicillin 500mg TID × 3 天（拔牙後預防感染）
+   → Mefenamic Acid 500mg TID × 3 天（止痛）
+
+5. 批價
+   → Charge: 掛號費 + 部分負擔（健保）
+   → 植牙的自費部分今天沒有，等下次
+   → process = 5
+
+6. 寫卡
+   → 92016C 寫入卡片，拿到 secSign
+   → 96001C 寫入卡片，拿到 secSign
+   → process = 6
+
+7. 完成
+   → process = 7
+   → 當天結束後，IC 上傳帶出這筆
+   → EMR 上傳帶出這筆</code></pre>
+
+        <p>下次回來做植牙時：</p>
+        <ul>
+          <li>植牙手術 → 全自費，不取卡、不寫卡、不 IC 上傳</li>
+          <li>掛號費可能還是走健保（依診所做法）</li>
+          <li>需要自費同意書</li>
+          <li>開自費收據</li>
+        </ul>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="06">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=06">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="10-claim-cycle.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">月結與點值</span>
+          </a>
+          <a class="next" href="../impl/state-machine.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">實作篇</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

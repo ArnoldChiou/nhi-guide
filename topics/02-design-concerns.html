@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>設計考量 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>基礎篇</span>
+          <span class="separator">/</span>
+          <span>設計考量</span>
+        </nav>
+
+        <h1>健保 IC / EMR 上傳 — 設計階段要想清楚的問題</h1>
+        <div class="page-meta">
+          <span class="tag">基礎篇</span>
+          <span class="tag">10 min</span>
+          <span class="tag">先修：<a href="01-domain-intro.html">領域入門</a></span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道在實作健保 IC / EMR 上傳前，有哪些設計層面的問題必須先想清楚。這裡列出的是問題與思考方向，不是技術方案。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="failure-strategy">一、IC 和 EMR 的失敗處理策略完全不同</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>IC 上傳</th><th>EMR 上傳</th></tr></thead>
+            <tbody>
+              <tr><td><strong>送出粒度</strong></td><td>當天全部打包成一個 XML，一次送</td><td>一筆掛號一個 API call</td></tr>
+              <tr><td><strong>一筆有問題</strong></td><td>整批失敗</td><td>只有那筆失敗，其他照跑</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>為什麼重要：</strong>設計錯誤處理和重試邏輯時，不能用同一套思路。IC 上傳失敗是「全部重來」，EMR 失敗是「標記那筆，其他繼續」。</p>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">要想清楚的</div>
+          <p>IC 上傳如果 30 筆裡有 1 筆資料格式有問題，健保署是整批退回，還是接受其他 29 筆？這會影響你要不要在送出前做預檢。</p>
+        </div>
+
+        <!-- Section 2 -->
+        <h2 id="idempotency">二、重複上傳會怎樣（冪等性）</h2>
+        <p>同一天重複送 IC 上傳，健保署是覆蓋還是報錯？</p>
+        <p>同一筆 registId 重複送 EMR，平台是 upsert 還是拒絕？</p>
+
+        <p><strong>為什麼重要：</strong>如果不是冪等的，重複上傳可能造成重複計費或資料錯亂。如果是冪等的，重試就變得很安全。</p>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">要想清楚的</div>
+          <ul>
+            <li>健保署 VPN 端的行為需要確認（通常是覆蓋，但要確認）</li>
+            <li>EMR 平台的行為取決於廠商，要看 API 文件</li>
+          </ul>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="partial-failure">三、送出成功但本地更新失敗</h2>
+        <p>上傳流程有多個步驟：送出 → 寫 Log → 更新本地狀態。</p>
+        <p>假設這個情境：</p>
+
+        <pre><code>POST 送到健保署 → 成功 ✓
+寫 Log 到資料庫 → 成功 ✓
+更新 isUploaded 狀態 → 失敗 ✗（資料庫剛好斷線）</code></pre>
+
+        <p>結果：健保署已經收到資料了，但本地系統認為還沒上傳，下次會<strong>重複送</strong>。</p>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">重要</div>
+          <p>這不是用資料庫 transaction 就能解的，因為外部 HTTP 呼叫（送到健保署）無法 rollback。</p>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">要想清楚的</div>
+          <ul>
+            <li>重複上傳有沒有副作用？（如果健保署是覆蓋的，那就沒事）</li>
+            <li>是否需要在送出前先記一個「正在上傳」的中間狀態？</li>
+            <li>這個問題的嚴重程度，決定你要花多少力氣去防</li>
+          </ul>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="retransmit-trigger">四、什麼改動該觸發重傳</h2>
+        <p>目前的設計：record 有任何異動 → 自動清空上傳狀態 → 下次上傳時自動重傳。</p>
+        <p>但實務上：</p>
+        <ul>
+          <li>醫師改了「備註 memo」→ 不影響申報，理論上不用重傳 IC</li>
+          <li>醫師改了「處置碼」→ 影響申報金額，必須重傳</li>
+        </ul>
+
+        <p><strong>為什麼重要：</strong>無差別重傳會增加不必要的上傳量。但如果要區分欄位，邏輯會變複雜，也有漏判的風險。</p>
+
+        <div class="callout callout-info">
+          <div class="callout-title">要想清楚的</div>
+          <p>這是「簡單但浪費」vs「精確但複雜」的取捨。</p>
+          <p>目前選擇的是保守策略（全部重傳），理由是：</p>
+          <ul>
+            <li>漏傳的代價遠大於多傳</li>
+            <li>上傳量本身不大（一間診所一天通常不超過百筆）</li>
+            <li>健保署和 EMR 平台都能處理覆蓋</li>
+          </ul>
+          <p>這個決定是合理的，但要<strong>有意識地做</strong>，不是沒想到。</p>
+        </div>
+
+        <!-- Section 5 -->
+        <h2 id="d21-spec">五、IC 上傳的 XML 規格從哪來</h2>
+        <p>XML 的結構必須符合健保署規定的 D21 格式。</p>
+
+        <p><strong>為什麼重要：</strong>格式錯一個欄位，整批上傳就會被退回。這不是能猜的東西。</p>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">要想清楚的</div>
+          <ul>
+            <li>D21 規格文件在哪？是否有最新版？</li>
+            <li>有沒有 XSD（XML Schema）可以用來自動驗證？</li>
+            <li>日期的民國年轉換、欄位的固定長度 / 補零規則，都要照規格來</li>
+            <li>建議在開始寫 XML 產生邏輯之前，先拿到規格文件</li>
+          </ul>
+        </div>
+
+        <!-- Section 6 -->
+        <h2 id="emr-api-spec">六、EMR 平台的 API 規格從哪來</h2>
+        <p>EMR 平台是第三方廠商的服務，不同廠商的 API 不同。</p>
+
+        <p><strong>為什麼重要：</strong>包含但不限於：</p>
+        <ul>
+          <li>認證方式（API Key? OAuth? IP 白名單?）</li>
+          <li>上傳是 POST 還是 PUT？</li>
+          <li>重複上傳是 upsert 還是報錯？</li>
+          <li>有沒有 rate limit？</li>
+          <li>刪除 API 的行為（刪不存在的紀錄會報錯嗎？）</li>
+        </ul>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">重要</div>
+          <p>在寫任何 EMR 上傳程式碼之前，必須先拿到該廠商的 API 文件。設計文件裡的 payload 結構是假設性的，實際結構以廠商文件為準。</p>
+        </div>
+
+        <!-- Section 7 -->
+        <h2 id="emr-performance">七、EMR 逐筆上傳的效能</h2>
+        <p>EMR 是一筆一筆送的。如果當天有 100 筆掛號：</p>
+        <ul>
+          <li>全部串行（一筆等一筆）→ 太慢</li>
+          <li>全部並行（100 個同時送）→ 可能打爆 EMR 平台的 rate limit</li>
+        </ul>
+
+        <p><strong>為什麼重要：</strong>這會影響上傳完成的等待時間，以及 EMR 平台會不會把你擋掉。</p>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">要想清楚的</div>
+          <ul>
+            <li>EMR 平台有沒有 rate limit？每秒能接幾個 request？</li>
+            <li>如果有，要不要實作 concurrency limit（例如同時最多 5 筆）？</li>
+            <li>對牙醫診所來說，一天通常幾十到一百多筆，不會到上千筆。也許串行就夠快了</li>
+          </ul>
+        </div>
+
+        <!-- Section 8 -->
+        <h2 id="env-vars">八、環境變數沒設的時候怎麼辦</h2>
+        <p>IC 上傳需要 VPN 網址、診所健保代碼。EMR 上傳需要 API 網址、API Key。</p>
+        <p>如果環境變數沒設，程式送出去的 HTTP request 會直接報錯。</p>
+
+        <p><strong>為什麼重要：</strong>開發環境和測試環境通常不會有真的 VPN 或 EMR API。要確保：</p>
+        <ul>
+          <li>沒設環境變數時不會意外送出 request</li>
+          <li>錯誤訊息要明確告訴人「環境變數沒設」，而不是一個莫名其妙的 HTTP error</li>
+        </ul>
+
+        <div class="callout callout-info">
+          <div class="callout-title">要想清楚的</div>
+          <ul>
+            <li>是在應用程式啟動時就檢查（fail fast）？</li>
+            <li>還是在呼叫上傳時才檢查（lazy）？</li>
+            <li>開發環境要不要提供 mock 模式？</li>
+          </ul>
+        </div>
+
+        <!-- Section 9 -->
+        <h2 id="log-management">九、Log 存了然後呢</h2>
+        <p>每次上傳（成功或失敗）都會寫 Log，包含完整的 request payload 和 response。</p>
+
+        <p><strong>為什麼重要：</strong>Log 存了不等於有人會看。</p>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">要想清楚的</div>
+          <ul>
+            <li>誰來看這些 Log？前端有對應的查詢介面嗎？</li>
+            <li>上傳失敗的 Log 怎麼被發現？有告警機制嗎？還是要人手動查？</li>
+            <li>Log 會無限增長嗎？要不要設 TTL（自動過期）？</li>
+            <li>Log 裡面有沒有敏感資料（身分證、病歷內容）？存放和存取權限有沒有合規問題？</li>
+          </ul>
+        </div>
+
+        <!-- Section 10 -->
+        <h2 id="summary">十、總結：動手之前先確認的三件事</h2>
+        <p>這十個問題裡，有三個不釐清就無法動手：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>優先度</th><th>問題</th><th>為什麼卡住</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1</strong></td><td>健保署 D21 XML 的確切規格</td><td>沒規格就寫不出正確的 XML，寫了也會被退回</td></tr>
+              <tr><td><strong>2</strong></td><td>EMR 平台的 API 文件</td><td>包含認證方式、payload 結構、冪等行為、rate limit</td></tr>
+              <tr><td><strong>3</strong></td><td>重傳粒度的業務決策</td><td>「任何異動都重傳」還是「只有特定欄位才重傳」，影響使用者體驗和上傳量</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>前兩個是<strong>外部規格</strong>，得找人要。第三個是<strong>業務決策</strong>，得找人拍板。</p>
+        <p>其他問題（狀態一致性、並行控制、Log 管理）可以邊做邊迭代，但這三個不能。</p>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="02">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=02">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="01-domain-intro.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">領域入門</span>
+          </a>
+          <a class="next" href="05-nhi-vs-self-pay.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">健保 vs 自費</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>健保 vs 自費 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>基礎篇</span>
+          <span class="separator">/</span>
+          <span>健保 vs 自費</span>
+        </nav>
+
+        <h1>健保 vs 自費 — 牙科收費的兩條軌道</h1>
+        <div class="page-meta">
+          <span class="tag">基礎篇</span>
+          <span class="tag">10 min</span>
+          <span class="tag">先修：<a href="04-medical-record.html">病歷結構</a></span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道哪些治療走健保、哪些要自費，以及兩者並存時的規則。這是理解申報邏輯和計費系統設計的基礎。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="principle">一、判斷原則</h2>
+        <p>一句話：<strong>治病的走健保，美容和進階材料走自費。</strong></p>
+        <p>健保法的精神是「保障基本醫療需求」，所以：</p>
+        <ul>
+          <li>蛀牙補牙 → 健保（治病）</li>
+          <li>牙齒美白 → 自費（美容）</li>
+          <li>根管治療 → 健保（治病）</li>
+          <li>顯微根管 → 自費（進階設備）</li>
+          <li>拔智齒 → 健保（治病）</li>
+          <li>為了矯正拔健康牙 → 自費（非治病目的）</li>
+        </ul>
+        <p>灰色地帶不少，但大方向就是這個。</p>
+
+        <!-- Section 2 -->
+        <h2 id="nhi-items">二、健保涵蓋的項目</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>處置碼</th><th>頻率限制</th><th>備註</th></tr></thead>
+            <tbody>
+              <tr><td>診察費</td><td>00101C（初診）/ 00201C（複診）</td><td>無</td><td>每次掛號都有</td></tr>
+              <tr><td>洗牙（全口）</td><td>91004C</td><td>13 歲以上每 6 個月 1 次</td><td>特殊身份每 90 天（見下方）</td></tr>
+              <tr><td>補牙（銀粉）</td><td>89001C-89003C</td><td>無</td><td>單面 / 雙面 / 三面</td></tr>
+              <tr><td>補牙（樹脂）</td><td>89004C-89005C</td><td>無</td><td>前牙後牙都有給付</td></tr>
+              <tr><td>覆髓</td><td>89006C</td><td>同一顆牙每 6 個月 1 次</td><td>含臨時充填</td></tr>
+              <tr><td>根管治療</td><td>90001C-90003C</td><td>無</td><td>按根數計費（單根/雙根/三根）</td></tr>
+              <tr><td>簡單拔牙</td><td>92013C</td><td>無</td><td></td></tr>
+              <tr><td>複雜拔牙</td><td>92014C</td><td>無</td><td></td></tr>
+              <tr><td>阻生齒拔除</td><td>92016C</td><td>無</td><td>智齒常用</td></tr>
+              <tr><td>切開排膿</td><td>92003C</td><td>無</td><td></td></tr>
+              <tr><td>局部麻醉</td><td>96001C</td><td>無</td><td>補牙碼已含，不能重複報</td></tr>
+              <tr><td>X 光</td><td>97001C / 97002C</td><td>無</td><td>根尖片 / 咬翼片</td></tr>
+              <tr><td>牙周第一階段</td><td>91021C（P4001C）</td><td>有療程規定</td><td>需符合牙周統合計畫</td></tr>
+              <tr><td>塗氟</td><td>—</td><td>依年齡</td><td>兒童預防保健</td></tr>
+              <tr><td>藥物</td><td>—</td><td>無</td><td>抗生素、止痛藥等</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="special-scaling">洗牙的特殊身份</h3>
+        <p>全口洗牙（91004C）一般人每 180 天 1 次，但以下身份每 <strong>90 天</strong> 1 次：</p>
+        <ul>
+          <li>孕婦（91017C）</li>
+          <li>糖尿病患者</li>
+          <li>洗腎患者</li>
+          <li>口腔癌患者</li>
+          <li>使用雙磷酸鹽藥物者</li>
+        </ul>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">注意</div>
+          <p>系統在申報時要檢查頻率，超過會被退件。</p>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="self-pay-items">三、自費項目全覽</h2>
+
+        <h3 id="implant">植牙</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>價格帶</th></tr></thead>
+            <tbody>
+              <tr><td>單顆植牙（植體 + 支台 + 牙冠）</td><td>NT$38,000 - 100,000</td></tr>
+              <tr><td>補骨粉 / 再生膜</td><td>另計</td></tr>
+              <tr><td>舒眠麻醉（IV sedation）</td><td>NT$20,000 - 35,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>植牙全程自費，健保完全不給付。</p>
+
+        <h3 id="orthodontics">矯正</h3>
+        <p>全部自費。包含傳統金屬矯正、陶瓷矯正、舌側矯正、隱形矯正（如 Invisalign）。</p>
+        <p>為矯正目的拔除的健康牙齒也是自費（不能報健保拔牙）。</p>
+
+        <h3 id="whitening">美白</h3>
+        <p>全部自費。健保明確不給付任何美白相關處置。</p>
+        <ul>
+          <li>噴砂美白：NT$2,000 - 6,000（恢復自然齒色）</li>
+          <li>冷光美白：更高價位（超越自然齒色）</li>
+        </ul>
+        <p>去除煙垢、檳榔垢、咖啡漬也算美容，不走健保。</p>
+
+        <h3 id="crown-veneer">全瓷冠 / 貼片</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>類型</th><th>價格帶</th><th>適用</th></tr></thead>
+            <tbody>
+              <tr><td>全瓷冠（二矽酸鋰）</td><td>NT$15,000 - 45,000 /顆</td><td>前牙，美觀優先</td></tr>
+              <tr><td>全鋯冠</td><td>NT$15,000 - 45,000 /顆</td><td>後牙，強度優先</td></tr>
+              <tr><td>金屬瓷牙</td><td>NT$20,000 - 25,000 /顆</td><td>傳統選項</td></tr>
+              <tr><td>陶瓷貼片</td><td>NT$15,000 - 45,000 /顆</td><td>前牙美觀</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="micro-endo">顯微根管</h3>
+        <p>標準根管走健保，但使用顯微鏡的根管治療自費：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>健保根管</th><th>顯微根管</th></tr></thead>
+            <tbody>
+              <tr><td><strong>費用</strong></td><td>掛號費 + 部分負擔</td><td>NT$15,000 - 35,000 /顆</td></tr>
+              <tr><td><strong>設備</strong></td><td>肉眼 + 頭燈</td><td>4x-25x 顯微鏡</td></tr>
+              <tr><td><strong>成功率</strong></td><td>較低</td><td>&gt; 90%</td></tr>
+              <tr><td><strong>適用</strong></td><td>一般情況</td><td>鈣化根管、器械斷裂、再治療</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ceramic-inlay">陶瓷嵌體（齒雕）</h3>
+        <p>大範圍蛀牙時，直接補牙不夠耐用，可選陶瓷嵌體：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>材料</th><th>健保</th><th>耐用度</th></tr></thead>
+            <tbody>
+              <tr><td>銀粉</td><td>✓</td><td>10-14 年</td></tr>
+              <tr><td>樹脂</td><td>✓</td><td>~6 年</td></tr>
+              <tr><td>奈米樹脂</td><td>✗ 自費</td><td>優於一般樹脂</td></tr>
+              <tr><td>陶瓷嵌體</td><td>✗ NT$16,000-25,000</td><td>13 年存活率 96.6%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="denture">四、假牙 — 全部自費</h2>
+        <p><strong>所有假牙（義齒）都不在健保給付範圍。</strong>這是很多病人不知道的事。</p>
+
+        <h3 id="fixed-denture">固定假牙</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>類型</th><th>價格帶</th></tr></thead>
+            <tbody>
+              <tr><td>金屬牙冠</td><td>NT$10,000 - 20,000 /顆</td></tr>
+              <tr><td>金屬瓷牙</td><td>NT$20,000 - 25,000 /顆</td></tr>
+              <tr><td>全瓷冠</td><td>NT$15,000 - 45,000 /顆</td></tr>
+              <tr><td>三單位牙橋</td><td>~NT$40,000 - 50,000（3 顆加總）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="removable-denture">活動假牙</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>類型</th><th>價格帶</th></tr></thead>
+            <tbody>
+              <tr><td>局部活動假牙</td><td>NT$45,000 - 50,000</td></tr>
+              <tr><td>全口活動假牙（單顎）</td><td>~NT$50,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="elderly-subsidy">長者假牙補助（非健保）</h3>
+        <p>各縣市政府有獨立的長者假牙補助方案（65 歲以上，原住民 55 歲以上），但這是<strong>社會福利</strong>，不是健保給付：</p>
+        <ul>
+          <li>新北市：局部假牙最高 NT$33,000、全口最高 NT$44,000</li>
+          <li>台北市：低收入戶最高 NT$55,000</li>
+          <li>各縣市標準不同，需個別查詢</li>
+        </ul>
+
+        <!-- Section 5 -->
+        <h2 id="filling-material">五、補牙材料 — 容易搞混的地方</h2>
+
+        <h3 id="resin-covered">健保有給付樹脂</h3>
+        <p><strong>銀粉和樹脂，前牙後牙都有健保給付。</strong>過去曾有「後牙樹脂要自費」的說法，現在已經不是這樣了。</p>
+
+        <h3 id="advanced-material">真正要自費的是進階材料</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>材料</th><th>健保</th><th>自費差額</th></tr></thead>
+            <tbody>
+              <tr><td>銀粉（Amalgam）</td><td>✓</td><td>—</td></tr>
+              <tr><td>一般樹脂（Composite resin）</td><td>✓</td><td>—</td></tr>
+              <tr><td>奈米樹脂（Nano-composite）</td><td>✗</td><td>自費</td></tr>
+              <tr><td>陶瓷嵌體（Ceramic inlay）</td><td>✗</td><td>NT$16,000-25,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="amalgam-trend">銀粉的趨勢</h3>
+        <p>銀粉含汞，雖然健保仍有給付，但因為：</p>
+        <ul>
+          <li>健康疑慮（汞）</li>
+          <li>外觀不佳（黑色）</li>
+          <li>病人接受度低</li>
+        </ul>
+        <p>實務上越來越少牙醫使用。很多診所已經不備銀粉了。</p>
+
+        <!-- Section 6 -->
+        <h2 id="mixed-billing">六、混合收費 — 同一次看診可以健保 + 自費</h2>
+
+        <h3 id="mixed-rule">基本規則</h3>
+        <p>同一次看診可以同時有健保項目和自費項目，分開計費：</p>
+        <ul>
+          <li>健保項目 → 刷健保卡，病人付掛號費 + 部分負擔</li>
+          <li>自費項目 → 另外收費，開自費收據</li>
+        </ul>
+
+        <h3 id="mixed-scenarios">常見的混合場景</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>健保部分</th><th>+ 自費部分</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>拔牙（92013C）</td><td>膠原蛋白 / 補骨粉</td><td>拔牙健保，填入的材料自費</td></tr>
+              <tr><td>根管治療（90001C）</td><td>牙冠（全瓷冠）</td><td>根管健保，後續的假牙全自費</td></tr>
+              <tr><td>洗牙（91004C）</td><td>噴砂去漬 / 美白</td><td>牙結石清除健保，色斑清除自費</td></tr>
+              <tr><td>牙周翻瓣手術</td><td>骨粉 / 再生膜</td><td>手術可能健保（醫院級），材料自費</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="mixed-limits">重要限制</h3>
+        <div class="callout callout-danger">
+          <div class="callout-title">法規限制</div>
+          <ul>
+            <li><strong>自費項目必須事前告知</strong>，病人簽自費同意書後才能做</li>
+            <li><strong>不得中途推銷</strong> — 手術進行中不能臨時加自費項目（醫療法規定，除非突發狀況）</li>
+            <li>健保卡仍然要用，掛號序號照常取</li>
+          </ul>
+        </div>
+
+        <!-- Section 7 -->
+        <h2 id="quick-reference">七、速查表</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>健保</th><th>自費</th><th>自費價格帶</th></tr></thead>
+            <tbody>
+              <tr><td>洗牙</td><td>✓</td><td></td><td>每 6 個月 1 次</td></tr>
+              <tr><td>補牙（銀粉/樹脂）</td><td>✓</td><td></td><td></td></tr>
+              <tr><td>補牙（奈米樹脂）</td><td></td><td>✓</td><td>診所定價</td></tr>
+              <tr><td>陶瓷嵌體（齒雕）</td><td></td><td>✓</td><td>NT$16K-25K</td></tr>
+              <tr><td>根管治療</td><td>✓</td><td></td><td></td></tr>
+              <tr><td>顯微根管</td><td></td><td>✓</td><td>NT$15K-35K</td></tr>
+              <tr><td>簡單拔牙</td><td>✓</td><td></td><td></td></tr>
+              <tr><td>矯正目的拔牙</td><td></td><td>✓</td><td>包含在矯正費用</td></tr>
+              <tr><td>牙冠 / 牙橋</td><td></td><td>✓</td><td>NT$10K-45K/顆</td></tr>
+              <tr><td>活動假牙</td><td></td><td>✓</td><td>NT$30K-50K/顎</td></tr>
+              <tr><td>植牙</td><td></td><td>✓</td><td>NT$38K-100K/顆</td></tr>
+              <tr><td>矯正</td><td></td><td>✓</td><td>NT$80K-200K+</td></tr>
+              <tr><td>美白</td><td></td><td>✓</td><td>NT$2K-6K+</td></tr>
+              <tr><td>舒眠麻醉</td><td></td><td>✓</td><td>NT$20K-35K</td></tr>
+              <tr><td>X 光（一般）</td><td>✓</td><td></td><td></td></tr>
+              <tr><td>CBCT（3D 電腦斷層）</td><td></td><td>✓</td><td>NT$2K-10K</td></tr>
+              <tr><td>局部麻醉</td><td>✓</td><td></td><td></td></tr>
+              <tr><td>藥物</td><td>✓</td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 8 -->
+        <h2 id="system-impact">八、對系統設計的影響</h2>
+        <p>知道健保 vs 自費的區別後，會發現系統需要處理以下問題：</p>
+
+        <h3 id="dual-track">同一筆掛號裡有兩種計費軌道</h3>
+        <pre><code>Regist
+├── record
+│   ├── treatRecords[]     ← 可能同時有健保處置和自費處置
+│   └── prescriptionRecord ← 藥物通常走健保
+└── Charge
+    ├── receive.selfFee         ← 自費金額
+    ├── receive.registerFee     ← 掛號費（健保）
+    └── receive.prescriptionSelfFee ← 自費藥品</code></pre>
+
+        <h3 id="upload-diff">上傳行為不同</h3>
+        <ul>
+          <li><strong>健保項目</strong> → 要走 IC 每日上傳（申報點數）+ EMR</li>
+          <li><strong>自費項目</strong> → <strong>不需要</strong> IC 上傳（健保署不管自費的），但 EMR 上傳看廠商規定</li>
+        </ul>
+
+        <h3 id="frequency-check">頻率限制要在系統端檢查</h3>
+        <div class="callout callout-tip">
+          <div class="callout-title">系統設計建議</div>
+          <p>洗牙 180 天 / 覆髓 6 個月 / 特殊身份 90 天 — 如果超頻申報，會被健保署自動退件。系統應該在醫師開處置時就提醒，而不是等上傳被退才發現。</p>
+        </div>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="05">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=05">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="02-design-concerns.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">設計考量</span>
+          </a>
+          <a class="next" href="04-medical-record.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">病歷結構</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

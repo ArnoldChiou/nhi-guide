@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>病歷結構 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>臨床篇</span>
+          <span class="separator">/</span>
+          <span>病歷結構</span>
+        </nav>
+
+        <h1>一次看診紀錄 — 病歷的結構與業務意義</h1>
+        <div class="page-meta">
+          <span class="tag">臨床篇</span>
+          <span class="tag">25 min</span>
+          <span class="tag">先修：領域入門</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道一次看診到底產生了什麼資料，從業務面到系統欄位完整走一遍。理解 Record 的完整結構是開發病歷和申報功能的基礎。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="role">一、病歷在牙科診所裡的角色</h2>
+        <p>病歷不只是「系統裡的一筆資料」，它同時扮演三個角色：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>角色</th><th>給誰看</th><th>重點</th></tr></thead>
+            <tbody>
+              <tr><td><strong>臨床紀錄</strong></td><td>醫師自己、其他醫師</td><td>記錄病人狀況和治療過程，供後續回診參考</td></tr>
+              <tr><td><strong>法律文件</strong></td><td>法院、衛生局</td><td>醫療法規定病歷保存至少 7 年。醫療糾紛時，病歷是最重要的舉證文件</td></tr>
+              <tr><td><strong>申報依據</strong></td><td>健保署</td><td>健保審查時，病歷記載不完整等於沒做，直接核刪</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">健保審查基本原則</div>
+          <p><strong>「病歷沒寫的，等於沒做。」</strong>主訴沒寫、檢查發現沒寫、只有處置碼沒有臨床描述，審查醫師就會認為沒有足夠依據支持這個處置。</p>
+        </div>
+
+        <!-- Section 2 -->
+        <h2 id="soap">二、病歷的內容結構 — SOAP 框架</h2>
+        <p>牙科病歷的內容遵循醫療界通用的 <strong>SOAP</strong> 框架，把一次看診的紀錄分成四塊：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>SOAP</th><th>全名</th><th>白話</th><th>對應系統欄位</th></tr></thead>
+            <tbody>
+              <tr><td><strong>S</strong></td><td>Subjective</td><td>病人主觀描述 — 病人自己說哪裡不舒服</td><td><code>chiefComplaint</code>（主訴）</td></tr>
+              <tr><td><strong>O</strong></td><td>Objective</td><td>客觀檢查發現 — 醫師檢查後看到的</td><td><code>checkFinding</code>（檢查發現）</td></tr>
+              <tr><td><strong>A</strong></td><td>Assessment</td><td>評估診斷 — 醫師判斷病人得了什麼</td><td><code>mainIcd10</code>（ICD-10 診斷碼）</td></tr>
+              <tr><td><strong>P</strong></td><td>Plan</td><td>治療計畫 — 這次做了什麼、開了什麼藥、後續怎麼辦</td><td><code>treatRecords[]</code> + <code>prescriptionRecord</code> + 囑言</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="soap-s">S — 主訴（chiefComplaint）</h3>
+        <p>病人自己描述的症狀。自由文字欄位，EMR 上傳會用到。</p>
+        <p>例如：「左下後牙痛三天」「右上門牙斷了一角」「想洗牙」。</p>
+
+        <h3 id="soap-o">O — 檢查發現（checkFinding）</h3>
+        <p>醫師檢查後的客觀發現。</p>
+        <p>例如：「#36 叩診(+)、冷測無反應」「#11 ML 角缺損 2mm」「全口牙結石中量堆積」。</p>
+
+        <h3 id="soap-a">A — 診斷（mainIcd10）</h3>
+        <p>醫師根據 S 和 O 做出的判斷。以 ICD-10 碼表示（詳見下方「九、診斷」）。</p>
+
+        <h3 id="soap-p">P — 計畫</h3>
+        <p>「Plan」在系統裡拆成三個部分：</p>
+        <ul>
+          <li><strong>處置</strong>（<code>treatRecords[]</code>）— 這次做了什麼治療</li>
+          <li><strong>處方</strong>（<code>prescriptionRecord</code>）— 開了什麼藥</li>
+          <li><strong>囑言</strong>（<code>memo</code>）— 醫師對病人的後續指示</li>
+        </ul>
+
+        <!-- Section 3 -->
+        <h2 id="medical-order">三、醫令 — 病歷裡的最小計費單位</h2>
+        <p>「醫令」是健保申報的最小顆粒，意思是「醫師下達的一條指令」。一次看診會產生多筆醫令，分兩類：</p>
+        <ul>
+          <li><strong>診療醫令</strong> — 對應 <code>treatRecords[]</code> 的每一筆（例如 92013C 簡單拔牙 #36）</li>
+          <li><strong>用藥醫令</strong> — 對應 <code>prescriptionRecord.drugs[]</code> 的每一筆（例如 Amoxicillin 500mg TID 3天）</li>
+        </ul>
+
+        <pre><code>掛號 #12345 的醫令清單
+├── 醫令1: 00201C 複診診察費        ← 診療醫令
+├── 醫令2: 92013C 簡單拔牙 #36      ← 診療醫令
+├── 醫令3: 96001C 局部麻醉          ← 診療醫令
+├── 醫令4: Amoxicillin 500mg TID 3天 ← 用藥醫令
+└── 醫令5: Ibuprofen 400mg TID 3天   ← 用藥醫令</code></pre>
+
+        <p>每筆醫令各自帶健保代碼（nhiCode）和點數（fee），加總後就是該次看診的申報點數。IC 每日上傳和月結申報送的就是這些醫令。</p>
+
+        <!-- Section 4 -->
+        <h2 id="memo">四、囑言 — 醫師對病人的後續指示</h2>
+        <p>「囑言」是醫師在看診結束時對病人的交代事項，屬於 SOAP 中 Plan 的一部分。</p>
+        <p>目前系統裡囑言存在 <code>memo</code>（備註）欄位。常見的囑言內容：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>場景</th><th>典型囑言</th></tr></thead>
+            <tbody>
+              <tr><td>拔牙後</td><td>咬紗布 30 分鐘、24 小時內勿漱口、勿用吸管、避免辛辣燙食</td></tr>
+              <tr><td>根管治療後</td><td>暫時不要用該側咬硬物、若劇痛回診</td></tr>
+              <tr><td>洗牙後</td><td>維持正確刷牙方式、3-6 個月後追蹤</td></tr>
+              <tr><td>開藥時</td><td>飯後服用、若出現過敏反應立即停藥回診</td></tr>
+              <tr><td>需要回診</td><td>約 X 天後回診拆線 / 覆診 / 裝假牙</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>囑言在 EMR 上傳時會送出（作為臨床紀錄的一部分），也是病歷完整性的一環 — 醫療糾紛時，有記錄「已告知病人注意事項」是重要的自保依據。</p>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">設計上的潛在議題</div>
+          <p>目前系統用 <code>memo</code> 同時承載「內部備註」和「囑言」。未來若需要區分（例如囑言要印在衛教單上、備註只在診間內顯示），可能需要拆成獨立欄位。</p>
+        </div>
+
+        <!-- Section 5 -->
+        <h2 id="visit-data">五、一次看診產生什麼資料</h2>
+        <p>病人從掛號到離開，系統會產生這些東西：</p>
+
+        <pre><code>掛號（Regist）
+├── 批價（Charge）       ← 病人要付多少錢
+├── 預約連動（Booking）   ← 更新預約的到診狀態
+└── 病歷（Record）       ← 這次看診的完整紀錄 ← 這份文件在講這個</code></pre>
+
+        <p>病歷（Record）是整個系統最複雜的資料結構。它包含了：</p>
+        <ul>
+          <li>S/O/A — 主訴、檢查發現、診斷</li>
+          <li>P — 處置紀錄、處方、囑言</li>
+          <li>健保申報資訊 — 身份、障礙碼、就醫類別</li>
+          <li>IC 卡操作狀態 — 取卡、寫卡的簽章</li>
+          <li>上傳狀態 — IC 每日上傳、EMR 上傳</li>
+          <li>費用明細</li>
+        </ul>
+
+        <!-- Section 6 -->
+        <h2 id="record-storage">六、Record 存在兩個地方</h2>
+        <p>同一筆病歷，系統存了兩份：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>位置</th><th>說明</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>Regist.record</code>（subdoc）</td><td>嵌在掛號文件裡</td><td>掛號操作時直接讀寫，不用額外查詢</td></tr>
+              <tr><td><code>Record</code> collection（獨立）</td><td>獨立的 collection，透過 <code>registId</code> 關聯</td><td>跨掛號查詢病歷（例如查某病人的所有歷史紀錄）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="why-two-copies">為什麼要存兩份？</h3>
+        <ul>
+          <li>嵌在 Regist 裡 → 掛號畫面操作快，一次查詢就拿到全部</li>
+          <li>獨立 Collection → 方便做「查這個病人過去三個月的所有病歷」這種跨掛號查詢</li>
+        </ul>
+        <p>兩邊的資料結構完全一樣（都用 <code>recordSchema</code>），獨立 Record 多了 <code>registId</code>、<code>customerId</code>、<code>date</code> 三個關聯欄位。</p>
+
+        <!-- Section 7 -->
+        <h2 id="record-structure">七、Record 的完整結構</h2>
+
+        <pre><code>record
+│
+│  ── 健保申報資訊 ──
+├── action              ← 就醫類別
+├── barrier             ← 部分負擔代碼
+├── category            ← 案件分類
+├── nhiStatus           ← 身份類別
+│
+│  ── SOAP 臨床內容 ──
+├── chiefComplaint      ← S: 主訴
+├── checkFinding        ← O: 檢查發現
+├── mainIcd10           ← A: 主診斷碼（ICD-10）
+├── memo                ← P(部分): 囑言 / 備註
+│
+│  ── 醫令（Plan 的主體）──
+├── exam                ← 診察費項目
+├── treatRecords[]      ← 處置紀錄（診療醫令）
+├── prescriptionRecord  ← 處方簽（用藥醫令，含藥品陣列）
+│
+│  ── 費用 ──
+├── fee                 ← 費用明細（12 個欄位，存的是點數）
+│
+│  ── IC 卡與上傳 ──
+├── icReadCard          ← 取卡 / 寫卡狀態（見 03 IC 卡操作）
+├── icDaily             ← IC 每日上傳狀態
+└── emr                 ← EMR 上傳狀態</code></pre>
+
+        <!-- Section 8 -->
+        <h2 id="nhi-info">八、健保申報資訊</h2>
+
+        <h3 id="action">action — 就醫類別</h3>
+        <p>代表這次看診屬於什麼類型。牙科常見的：</p>
+        <ul>
+          <li>門診初診</li>
+          <li>門診複診</li>
+          <li>急診</li>
+        </ul>
+
+        <h3 id="barrier">barrier — 部分負擔</h3>
+        <p>病人要自付多少比例的費用，由身份決定（一般、低收、重大傷病、福保等）。</p>
+
+        <pre><code>barrier: {
+  nhiCode: "部分負擔代碼",
+  name:    "名稱",
+  addition: "加計金額（字串，預設 '0'）",
+}</code></pre>
+
+        <h3 id="category">category — 案件分類</h3>
+        <p>健保申報用的分類代碼（例如西醫門診、牙醫門診等）。</p>
+
+        <h3 id="nhi-status">nhiStatus — 身份類別</h3>
+        <p>病人的健保身份（一般保險對象、榮民、低收入戶等），影響部分負擔金額和申報方式。</p>
+
+        <!-- Section 9 -->
+        <h2 id="icd10">九、診斷（ICD-10）</h2>
+
+        <h3 id="main-icd10">mainIcd10 — 主診斷碼</h3>
+
+        <pre><code>mainIcd10: {
+  nhiCode: "K04.01",          // ICD-10 代碼
+  name:    "可逆性牙髓炎",     // 中文名
+  eName:   "Reversible pulpitis",  // 英文名
+}</code></pre>
+
+        <p>ICD-10 是世界衛生組織的國際疾病分類標準。台灣健保自 2016 年起全面使用 <strong>ICD-10-CM/PCS</strong>，申報必填。每筆掛號至少要有一個主診斷碼。</p>
+
+        <h3 id="common-icd10">牙科常用 ICD-10 碼</h3>
+        <p>牙科診斷集中在 <strong>K00-K14</strong>（口腔、唾液腺和上下頜疾病）：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>碼段</th><th>類別</th><th>常見程度</th></tr></thead>
+            <tbody>
+              <tr><td>K02</td><td>齲齒（蛀牙）</td><td>極高</td></tr>
+              <tr><td>K04</td><td>牙髓和根尖周組織疾病</td><td>極高</td></tr>
+              <tr><td>K05</td><td>牙齦炎和牙周病</td><td>極高</td></tr>
+              <tr><td>K00</td><td>牙齒發育和萌出障礙</td><td>高</td></tr>
+              <tr><td>K01</td><td>包埋牙和阻生牙</td><td>高</td></tr>
+              <tr><td>K03</td><td>牙齒硬組織其他疾病（牙結石等）</td><td>高</td></tr>
+              <tr><td>K08</td><td>牙齒和支持結構其他疾患</td><td>中</td></tr>
+              <tr><td>K12</td><td>口炎和口腔膿腫</td><td>中</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>牙科日常看診最高頻的碼：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>ICD-10</th><th>中文</th><th>英文</th><th>對應的常見處置</th></tr></thead>
+            <tbody>
+              <tr><td>K02.9</td><td>齲齒（未特定）</td><td>Dental caries, unspecified</td><td>補牙（89001C-89005C）</td></tr>
+              <tr><td>K02.52</td><td>裂溝面齲齒穿入牙本質</td><td>Pit/fissure caries into dentin</td><td>補牙</td></tr>
+              <tr><td>K04.01</td><td>可逆性牙髓炎</td><td>Reversible pulpitis</td><td>覆髓（89006C）</td></tr>
+              <tr><td>K04.02</td><td>不可逆性牙髓炎</td><td>Irreversible pulpitis</td><td>根管治療（90001C-90003C）</td></tr>
+              <tr><td>K04.1</td><td>牙髓壞死</td><td>Necrosis of pulp</td><td>根管治療</td></tr>
+              <tr><td>K04.7</td><td>不伴有竇的根尖周膿腫</td><td>Periapical abscess without sinus</td><td>切開排膿（92003C）</td></tr>
+              <tr><td>K05.10</td><td>慢性牙菌斑性齦炎</td><td>Chronic gingivitis, plaque induced</td><td>洗牙（91004C）</td></tr>
+              <tr><td>K05.30</td><td>慢性牙周炎</td><td>Chronic periodontitis</td><td>牙周治療（91006C-91008C）</td></tr>
+              <tr><td>K03.6</td><td>牙齒沉積物（牙結石）</td><td>Deposits on teeth</td><td>洗牙</td></tr>
+              <tr><td>K01.1</td><td>阻生牙</td><td>Impacted teeth</td><td>阻生齒拔除（92016C）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="icd10-pairing">診斷碼 x 處置碼 必須配對</h3>
+        <p>健保申報有<strong>自動核檢</strong>：每個處置碼必須搭配合理的 ICD-10 診斷碼，配錯會被退件。</p>
+        <p>例如：</p>
+        <ul>
+          <li>根管治療（90001C）配 K02.9（蛀牙） → 被退（蛀牙不一定需要根管）</li>
+          <li>根管治療（90001C）配 K04.02（不可逆性牙髓炎） → 合理</li>
+        </ul>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">權威參考</div>
+          <p>中華民國牙醫師公會全聯會有發布官方的「處置碼 x ICD-10 對應表」Excel 檔，是建碼時的權威參考。</p>
+        </div>
+
+        <h3 id="specificity">特定度要求</h3>
+        <p>健保署要求使用<strong>最具體的碼</strong>。例如能寫 K02.52（裂溝面齲齒穿入牙本質）就不要寫 K02.9（齲齒未特定），否則可能觸發審查。</p>
+
+        <!-- Section 10 -->
+        <h2 id="treat-records">十、處置紀錄 / 診療醫令（treatRecords）</h2>
+        <p>一次看診可能做多個處置，所以 <code>treatRecords</code> 是<strong>陣列</strong>，每一筆就是一條診療醫令。</p>
+
+        <h3 id="nhi-code">健保處置代碼（nhiCode）</h3>
+        <p><code>nhiCode</code> 是健保署統一編定的處置代碼，格式為 <code>XXXXXL</code>：前兩碼 = 大類、中間三碼 = 流水號、末碼 = 等級（C 或 B）。</p>
+
+        <p>牙科常見處置碼速查：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>大類</th><th>碼段</th><th>類別</th><th>常用代碼</th></tr></thead>
+            <tbody>
+              <tr><td>89</td><td>89001C-89112C</td><td><strong>牙體復形</strong>（補牙）</td><td>89001C 銀粉單面、89004C 複合樹脂單面、89006C 覆髓</td></tr>
+              <tr><td>90</td><td>90001C-90088C</td><td><strong>齒內治療</strong>（根管）</td><td>90001C 單根根管、90002C 雙根、90003C 三根</td></tr>
+              <tr><td>91</td><td>91001C-91114C</td><td><strong>牙周病</strong>（洗牙）</td><td>91003C 局部洗牙、91004C 全口洗牙、91006C 牙齦切除</td></tr>
+              <tr><td>92</td><td>92001C-92095C</td><td><strong>口腔外科</strong>（拔牙）</td><td>92013C 簡單拔牙、92014C 複雜拔牙、92016C 阻生齒拔除</td></tr>
+              <tr><td>96</td><td>96001C</td><td><strong>麻醉</strong></td><td>96001C 局部阻斷麻醉</td></tr>
+              <tr><td>97</td><td>97001C-97002C</td><td><strong>X光</strong></td><td>97001C 根尖周圍、97002C 咬翼</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">重要規則</div>
+          <ul>
+            <li><strong>補牙的 89xxx 碼已含麻醉費</strong>，不能再另報 96001C</li>
+            <li><strong>全口洗牙 91004C</strong> 一般人每 6 個月 1 次；孕婦、糖尿病、洗腎患者每 90 天 1 次</li>
+            <li><strong>5 歲以下兒童</strong>處置費加成 30%</li>
+          </ul>
+        </div>
+
+        <h3 id="treat-record-schema">treatRecord 資料結構</h3>
+
+        <pre><code>treatRecord: {
+  code:     "診所內部代碼",
+  nhiCode:  "92013C",          // 健保處置代碼
+  name:     "簡單拔牙",
+
+  teeth:    ["11", "12"],      // 牙位（陣列）
+  side:     "",                // 部位
+
+  feeUnit:  0,                 // 0=按次, 1=按齒, 2=按面
+  quantity: 1,                 // 數量
+  fee:      "800",             // 單價（字串）
+  sumFee:   "800",             // 小計
+  sumAddition: "0",            // 加成金額
+
+  icd10:    { nhiCode, name, eName },  // 處置對應的診斷碼
+  pcs:      { nhiCode, position },     // 處置碼 PCS 補充
+
+  agentClinic: { nhiCode, name },      // 代檢院所
+
+  isDeleted:  false,           // 軟刪除
+  icReadCard: { isWrite, secSign },    // 這個處置的寫卡狀態
+}</code></pre>
+
+        <h3 id="teeth">牙位（teeth）</h3>
+        <p>牙科特有的概念。每顆牙有一個兩位數編號，使用 <strong>FDI 標記法</strong>（ISO 3950），台灣健保統一使用這套。</p>
+        <p>第一位數 = 象限，第二位數 = 牙齒序號（從中線往後數）。念法是拆開念：<code>36</code> 念「三六」不念「三十六」。</p>
+
+        <h4>恆牙（成人）— 32 顆，象限 1-4</h4>
+
+        <pre><code>        Patient's Right              Patient's Left
+上排      Quadrant 1 (1_)     |     Quadrant 2 (2_)
+  18 17 16 15 14 13 12 11  |  21 22 23 24 25 26 27 28
+  ─────────────────────────────────────────────────────
+  48 47 46 45 44 43 42 41  |  31 32 33 34 35 36 37 38
+下排      Quadrant 4 (4_)     |     Quadrant 3 (3_)</code></pre>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>序號</th><th>牙齒</th><th>英文</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>正中門齒</td><td>Central Incisor</td></tr>
+              <tr><td>2</td><td>側門齒</td><td>Lateral Incisor</td></tr>
+              <tr><td>3</td><td>犬齒</td><td>Canine</td></tr>
+              <tr><td>4</td><td>第一小臼齒</td><td>First Premolar</td></tr>
+              <tr><td>5</td><td>第二小臼齒</td><td>Second Premolar</td></tr>
+              <tr><td>6</td><td>第一大臼齒</td><td>First Molar</td></tr>
+              <tr><td>7</td><td>第二大臼齒</td><td>Second Molar</td></tr>
+              <tr><td>8</td><td>第三大臼齒（智齒）</td><td>Third Molar (Wisdom)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>乳牙（兒童）— 20 顆，象限 5-8</h4>
+        <p>乳牙沒有小臼齒和智齒，每象限只有 5 顆（門齒 x2、犬齒 x1、臼齒 x2）。</p>
+
+        <pre><code>        Patient's Right              Patient's Left
+上排      Quadrant 5 (5_)     |     Quadrant 6 (6_)
+        55 54 53 52 51  |  61 62 63 64 65
+        ─────────────────────────────────
+        85 84 83 82 81  |  71 72 73 74 75
+下排      Quadrant 8 (8_)     |     Quadrant 7 (7_)</code></pre>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>序號</th><th>牙齒</th><th>英文</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>正中乳門齒</td><td>Primary Central Incisor</td></tr>
+              <tr><td>2</td><td>側乳門齒</td><td>Primary Lateral Incisor</td></tr>
+              <tr><td>3</td><td>乳犬齒</td><td>Primary Canine</td></tr>
+              <tr><td>4</td><td>第一乳臼齒</td><td>Primary First Molar</td></tr>
+              <tr><td>5</td><td>第二乳臼齒</td><td>Primary Second Molar</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>系統裡 <code>teeth</code> 欄位存的就是這些兩位數字串。</strong>例如 <code>["36", "37"]</code> 代表左下第一和第二大臼齒，<code>["51", "61"]</code> 代表上排兩顆正中乳門齒。</p>
+
+        <h4>區域代碼</h4>
+        <p>有些處置不是針對個別牙齒，而是針對整個區域（例如全口洗牙）。健保申報使用以下代碼：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>意義</th></tr></thead>
+            <tbody>
+              <tr><td>FM</td><td>全口 Full Mouth</td></tr>
+              <tr><td>UB</td><td>上顎 Upper</td></tr>
+              <tr><td>LB</td><td>下顎 Lower</td></tr>
+              <tr><td>UR</td><td>右上 Upper Right</td></tr>
+              <tr><td>UL</td><td>左上 Upper Left</td></tr>
+              <tr><td>LR</td><td>右下 Lower Right</td></tr>
+              <tr><td>LL</td><td>左下 Lower Left</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="fee-unit">feeUnit — 計費單位</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>值</th><th>意義</th><th>例子</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>按次</td><td>診察費，不管幾顆牙都算一次</td></tr>
+              <tr><td>1</td><td>按齒</td><td>根管治療，每顆牙各算一筆</td></tr>
+              <tr><td>2</td><td>按面</td><td>填補，同一顆牙不同面各算</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="treat-write-card">每個處置各自寫卡</h3>
+        <p><code>icReadCard.isWrite</code> 和 <code>secSign</code> 是這個處置<strong>獨立的寫卡狀態</strong>。詳見 <a href="03-ic-card-operations.html">03 IC 卡操作</a>第五節。</p>
+
+        <!-- Section 11 -->
+        <h2 id="prescription">十一、處方簽 / 用藥醫令（prescriptionRecord）</h2>
+        <p>處方簽是<strong>一個物件</strong>（不是陣列），裡面包含藥品陣列。每個藥品就是一條用藥醫令。</p>
+
+        <pre><code>prescriptionRecord: {
+  rxWay: { nhiCode, name },       // 調劑方式
+  service: { nhiCode },           // 藥事服務
+  pharmacistId: ObjectId,         // 藥師（ref Doctor）
+  day: 3,                         // 給藥天數
+
+  drugs: [drugSchema],            // 藥品陣列
+}</code></pre>
+
+        <h3 id="rx-way">rxWay — 調劑方式</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>nhiCode</th><th>名稱</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>自行調劑</td><td>診所自己配藥給病人</td></tr>
+              <tr><td>1</td><td>交付調劑</td><td>開處方箋，病人拿去藥局領</td></tr>
+              <tr><td>2</td><td>未開處方</td><td>這次沒開藥（牙科常見）</td></tr>
+              <tr><td>7</td><td>院內開藥</td><td>院內藥局配藥</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>牙科大多是 <code>"0"</code>（自行調劑）或 <code>"2"</code>（未開處方），因為牙科治療以處置為主，不一定每次都開藥。</p>
+
+        <h3 id="common-prescriptions">牙科常見開藥場景</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>場景</th><th>常開藥物</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>拔牙後</td><td>止痛藥 +/- 抗生素</td><td>單純拔牙不一定需要抗生素</td></tr>
+              <tr><td>根管治療後</td><td>止痛藥</td><td>根管本身就在處理感染源，通常不需要抗生素</td></tr>
+              <tr><td>牙周膿腫 / 蜂窩組織炎</td><td>抗生素 + 止痛藥</td><td>一定要開抗生素</td></tr>
+              <tr><td>洗牙、補牙</td><td>通常不開藥</td><td>rxWay = "2"（未開處方）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>常見抗生素</h4>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>藥名</th><th>頻次</th><th>天數</th><th>適用</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Amoxicillin 500mg</strong></td><td>TID（每日三次）</td><td>3-7 天</td><td>第一線用藥，牙科感染首選</td></tr>
+              <tr><td><strong>Augmentin</strong>（Amoxicillin + Clavulanate）</td><td>TID</td><td>3-7 天</td><td>Amoxicillin 48-72hr 無效時升級</td></tr>
+              <tr><td><strong>Cephalexin 500mg</strong></td><td>QID（每日四次）</td><td>3-7 天</td><td>非嚴重過敏可替代 Amoxicillin</td></tr>
+              <tr><td><strong>Azithromycin 250mg</strong></td><td>QD（每日一次）</td><td>5 天（首日 500mg）</td><td>盤尼西林真過敏的替代藥</td></tr>
+              <tr><td><strong>Metronidazole 500mg</strong></td><td>TID</td><td>3-7 天</td><td>合併厭氧菌感染時搭配 Amoxicillin</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>常見止痛藥</h4>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>藥名</th><th>特性</th><th>注意</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Acetaminophen</strong>（普拿疼）</td><td>止痛 + 退燒，無消炎效果</td><td>較安全，孕婦可用</td></tr>
+              <tr><td><strong>Ibuprofen</strong></td><td>止痛 + 消炎</td><td>胃潰瘍、腎病患者不宜</td></tr>
+              <tr><td><strong>Mefenamic Acid</strong>（Ponstan）</td><td>止痛 + 消炎</td><td>台灣牙科常用</td></tr>
+              <tr><td><strong>Diclofenac</strong></td><td>止痛 + 消炎</td><td>較強效</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">「消炎藥」容易混淆</div>
+          <p>病人說的「消炎藥」可能是 NSAID（止痛消炎）也可能是抗生素（殺菌）。兩者完全不同，不能互換。系統裡藥品有明確的 <code>nhiCode</code>，不會搞混。</p>
+        </div>
+
+        <h3 id="drug-schema">drug — 藥品資料結構</h3>
+
+        <pre><code>drug: {
+  code:     "診所內部代碼",
+  nhiCode:  "A329671100",        // 健保藥品代碼
+  name:     "Amoxicillin 500mg",
+
+  day:       3,                  // 天數
+  dosage:   "1",                 // 每次劑量
+  unit:     "TAB",               // 單位（錠/顆/mL）
+  fee:      "5",                 // 單價
+  sumFee:   "45",                // 小計
+
+  frequency: {
+    nhiCode: "TID",              // 頻次代碼
+    name:    "每日三次",
+    volume:  3,                  // 一天幾次
+  },
+
+  part: {
+    nhiCode: "PO",               // 途徑代碼
+    name:    "口服",
+  },
+
+  volumeType: "common",          // common / lock / liquid
+  volume:     "1",               // 每次用量
+  sumVolume:  "9",               // 總量
+
+  appearance:  "白色橢圓形錠劑",   // 外觀描述
+  indication:  "感染症",          // 適應症
+  precaution:  "飯後服用",        // 注意事項
+
+  isDeleted:  false,
+  icReadCard: { isWrite, secSign },  // 這個藥品的寫卡狀態
+}</code></pre>
+
+        <h3 id="drug-calc">藥品計算邏輯</h3>
+
+        <pre><code>sumVolume = dosage x frequency.volume x day
+sumFee    = fee x sumVolume</code></pre>
+
+        <p>例如：Amoxicillin 每次 1 顆、每天 3 次、吃 3 天 → <code>sumVolume = 1 x 3 x 3 = 9</code>，<code>sumFee = 5 x 9 = 45</code>。</p>
+
+        <!-- Section 12 -->
+        <h2 id="fee-detail">十二、費用明細（fee）</h2>
+
+        <pre><code>fee: {
+  examFee:                0,   // 診察費（健保給付）
+  examSelfFee:            0,   // 診察費（自付）
+  treatFee:               0,   // 處置費合計
+  prescriptionFee:        0,   // 藥費合計
+  prescriptionServiceFee: 0,   // 藥事服務費
+  prescriptionSelfFee:    0,   // 藥品自付
+  nhiStatusSelfFee:       0,   // 身份別自付（部分負擔）
+  nhiSelfFee:             0,   // 健保自付合計
+  defNhiSelfFee:          0,   // 預設健保自付
+  defExamSelfFee:         0,   // 預設診察自付
+  defPrescriptionSelfFee: 0,   // 預設藥品自付
+  outpatientPointValue:   0,   // 門診申報點數
+  reportingPointValue:    0,   // 申報點值合計
+}</code></pre>
+
+        <h3 id="point-not-amount">「點數」不是「金額」</h3>
+        <p>健保申報用的是<strong>點數</strong>，不是直接的金額。</p>
+        <p>每個處置碼都有一個固定的<strong>支付點數</strong>。例如全口洗牙 91004C = 600 點、簡單拔牙 92013C 大約 500 點。</p>
+        <p>但 1 點 ≠ 1 元。每季健保署根據「牙醫門診總額」結算，算出該季的<strong>點值</strong>（通常 0.9-1.0 元左右）。所以 600 點最終可能拿到 540-600 元不等。</p>
+        <p>欄位名稱用 <code>PointValue</code> 不用 <code>Amount</code>，就是這個原因。</p>
+
+        <h3 id="fee-vs-charge">fee 跟 Charge 的差別</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>record.fee</th><th>Charge</th></tr></thead>
+            <tbody>
+              <tr><td><strong>存什麼</strong></td><td>健保申報的費用拆分（診察費、處置費、藥費...）</td><td>病人實際要付的錢（掛號費、自付額、押金...）</td></tr>
+              <tr><td><strong>給誰看</strong></td><td>給健保署看（申報用）</td><td>給櫃台看（收費用）</td></tr>
+              <tr><td><strong>關聯</strong></td><td>內嵌在 record 裡</td><td>獨立 collection，Regist 透過 chargeId 關聯</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 13 -->
+        <h2 id="upload-status">十三、上傳狀態欄位</h2>
+        <p>Record 裡有三組上傳相關的欄位：</p>
+
+        <pre><code>// 取卡 / 寫卡（見 03 IC 卡操作）
+icReadCard: { type, cardNo, insurerId, seqelNumber, seqelNumberUp, seqelNumberUnget }
+
+// IC 每日上傳狀態
+icDaily: {
+  isUploaded: false,    // 是否已上傳
+  uploadAt:   "",       // 上傳時間
+}
+
+// EMR 上傳狀態
+emr: {
+  isUploaded: false,    // 是否已上傳
+  uploadAt:   "",       // 上傳時間
+  deletedAt:  "",       // EMR 平台上的刪除時間（重傳用）
+}</code></pre>
+
+        <p>EMR 比 IC 多一個 <code>deletedAt</code>，因為 EMR 重傳需要先刪再傳（見 <a href="01-domain-intro.html">01 領域入門</a>第七節）。</p>
+
+        <!-- Section 14 -->
+        <h2 id="process">十四、掛號流程（process）</h2>
+        <p>掛號的 <code>process</code> 欄位追蹤這筆掛號走到哪一步：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>process</th><th>階段</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>候診</td><td>掛完號，等叫號</td></tr>
+              <tr><td>2</td><td>看診中</td><td>醫師開始看</td></tr>
+              <tr><td>3</td><td>處置中</td><td>醫師在做處置</td></tr>
+              <tr><td>4</td><td>處置完成</td><td>處置做完，等批價</td></tr>
+              <tr><td>5</td><td>批價</td><td>櫃台算錢</td></tr>
+              <tr><td>6</td><td>寫卡</td><td>系統把資料寫回健保卡</td></tr>
+              <tr><td>7</td><td>完成</td><td>全部搞定，病人離開</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Record 的內容在不同 process 階段被填入，對應 SOAP 框架：</p>
+
+        <pre><code>process 2（看診中）  → S: chiefComplaint（主訴）
+                      O: checkFinding（檢查發現）
+                      A: mainIcd10（診斷）
+process 3（處置中）  → P: treatRecords（處置）、prescriptionRecord（處方）
+process 4（處置完成）→ 計算 fee（費用）、填 memo（囑言）
+process 6（寫卡）    → 更新 icReadCard 的寫卡狀態和簽章</code></pre>
+
+        <!-- Section 15 -->
+        <h2 id="field-upload-mapping">十五、欄位 → 上傳用途對照</h2>
+        <p>不是所有欄位都會上傳。哪些欄位給 IC 上傳、哪些給 EMR：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>欄位</th><th>IC 上傳</th><th>EMR 上傳</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>action / barrier / category / nhiStatus</td><td>&#10003;</td><td></td><td>申報分類用</td></tr>
+              <tr><td>mainIcd10</td><td>&#10003;</td><td>&#10003;</td><td>兩邊都要診斷碼</td></tr>
+              <tr><td>chiefComplaint / checkFinding</td><td></td><td>&#10003;</td><td>臨床病歷才需要</td></tr>
+              <tr><td>memo（囑言）</td><td></td><td>&#10003;</td><td>同上</td></tr>
+              <tr><td>treatRecords（nhiCode, teeth, fee）</td><td>&#10003;</td><td>&#10003;</td><td>IC 偏費用，EMR 偏完整紀錄</td></tr>
+              <tr><td>treatRecords.icReadCard.secSign</td><td>&#10003;</td><td></td><td>簽章只有 IC 上傳要</td></tr>
+              <tr><td>prescriptionRecord（drugs）</td><td>&#10003;</td><td>&#10003;</td><td>同 treatRecords</td></tr>
+              <tr><td>fee</td><td>&#10003;</td><td></td><td>費用申報是 IC 的事</td></tr>
+              <tr><td>icReadCard.seqelNumber</td><td>&#10003;</td><td></td><td>就醫序號</td></tr>
+              <tr><td>exam</td><td>&#10003;</td><td></td><td>診察費項目</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">簡單記</div>
+          <p><strong>IC 上傳要「錢 + 簽章」，EMR 上傳要「臨床內容」，診斷碼兩邊都要。</strong></p>
+        </div>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="04">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=04">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="05-nhi-vs-self-pay.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">健保 vs 自費</span>
+          </a>
+          <a class="next" href="07-patient-identity.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">病人身份與部分負擔</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

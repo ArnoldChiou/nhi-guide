@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IC 卡操作 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>營運篇</span>
+          <span class="separator">/</span>
+          <span>IC 卡操作</span>
+        </nav>
+
+        <h1>健保卡讀寫卡操作 — 硬體互動與資料結構</h1>
+        <div class="page-meta">
+          <span class="tag">營運篇</span>
+          <span class="tag">20 min</span>
+          <span class="tag">先修：領域入門</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道插卡時系統在幹嘛、寫卡寫了什麼、資料怎麼對應到程式碼裡的欄位。這是理解 IC 每日上傳的基礎。</p>
+        </div>
+
+        <!-- 四個核心動作 -->
+        <h2 id="core-actions">四個核心動作</h2>
+        <p>整個健保卡操作就圍繞四個動作：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>動作</th><th>時機</th><th>做了什麼</th></tr></thead>
+            <tbody>
+              <tr><td><strong>取卡</strong></td><td>病人插卡掛號時</td><td>跟健保署取得就醫序號 + 安全簽章</td></tr>
+              <tr><td><strong>讀IC</strong></td><td>取卡後</td><td>讀出卡片上的基本資料、過去就醫紀錄、重大傷病</td></tr>
+              <tr><td><strong>寫卡</strong></td><td>看診結束後</td><td>把這次的處置和處方寫回卡片晶片</td></tr>
+              <tr><td><strong>退卡</strong></td><td>病人沒看診時</td><td>把取到的就醫序號歸還給健保署</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="ic-chip">一、健保卡不是一張塑膠卡</h2>
+        <p>健保卡裡面有一顆 <strong>IC 晶片</strong>，晶片裡存了：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>區域</th><th>內容</th><th>誰寫的</th></tr></thead>
+            <tbody>
+              <tr><td>基本資料區</td><td>姓名、身分證號、生日、性別、卡號</td><td>健保署（製卡時寫入）</td></tr>
+              <tr><td>健保資料區</td><td>保險狀態、重大傷病註記</td><td>健保署</td></tr>
+              <tr><td>醫療紀錄區</td><td>最近 6 次就醫摘要（門診）</td><td><strong>診所的讀卡機</strong>（每次看診時寫入）</td></tr>
+              <tr><td>處方紀錄區</td><td>最近的處方紀錄</td><td>診所的讀卡機</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>醫療紀錄區只有 <strong>6 格</strong>，滿了就循環覆蓋最舊的。所以卡片上的資料永遠只有最近幾次，不是完整病歷。</p>
+
+        <!-- Section 2 -->
+        <h2 id="card-reader">二、讀卡機是什麼</h2>
+        <p>讀卡機是健保署認證的硬體裝置，接在診所的電腦上（通常是 USB 或 COM port）。</p>
+        <p>它不只是讀卡器，它裡面有一張 <strong>SAM 卡</strong>（Security Access Module），這張 SAM 卡：</p>
+        <ul>
+          <li>代表這間診所的身份</li>
+          <li>跟病人的健保卡晶片做<strong>雙向認證</strong></li>
+          <li>產生<strong>安全簽章（secSign）</strong> — 證明「這張卡確實在這台機器上被操作過」</li>
+        </ul>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">重要</div>
+          <p><strong>安全簽章是 SAM 卡 + 健保卡晶片互動產生的，不是軟體算出來的。</strong>這是防偽的核心機制。</p>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="take-read">三、取卡 + 讀IC</h2>
+        <p>病人把健保卡插進讀卡機後，系統要依序做兩件事：<strong>取卡</strong>（拿序號）和<strong>讀IC</strong>（讀資料）。</p>
+
+        <pre><code>插卡
+  │
+  │  ── 取卡 ──
+  │
+  ├─ 1. 取得就醫序號
+  │     → 對應 SDK: hisGetSeqNumber()
+  │     → 這是健保署分配的流水號，每次看診遞增
+  │     → 存到 record.icReadCard.seqelNumber
+  │
+  │  ── 讀IC ──
+  │
+  ├─ 2. 讀取基本資料（姓名、身分證號、卡號）
+  │     → 對應 SDK: hisGetBasic()
+  │     → 存到 customer.icReadCard.cardId / signature
+  │
+  ├─ 3. 讀取過去就醫紀錄（IC 卡上最近 6 筆）
+  │     → 對應 SDK: hisReadPrescription()
+  │     → 存到 customer.icHistory.treatRecords[]
+  │
+  └─ 4. 讀取重大傷病註記
+        → 對應 SDK: hisGetRegisterPrevent()
+        → 存到 customer.icHistory.criticalIllness[]</code></pre>
+
+        <h3 id="sdk">關於 SDK</h3>
+        <p>健保署提供一組 SDK（DLL / SO），裡面有固定的函式名稱。不同廠商的 HIS 系統都是呼叫同一組 SDK。</p>
+        <p>常見的 SDK 函式：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>函式名</th><th>屬於哪個動作</th><th>做什麼</th></tr></thead>
+            <tbody>
+              <tr><td><code>hisGetSeqNumber</code></td><td><strong>取卡</strong></td><td>取就醫序號</td></tr>
+              <tr><td><code>hisGetBasic</code></td><td><strong>讀IC</strong></td><td>讀卡片基本資料</td></tr>
+              <tr><td><code>hisReadPrescription</code></td><td><strong>讀IC</strong></td><td>讀處方 / 處置紀錄</td></tr>
+              <tr><td><code>hisGetRegisterPrevent</code></td><td><strong>讀IC</strong></td><td>讀重大傷病 / 預防保健資料</td></tr>
+              <tr><td><code>hisWriteTreatmentCode</code></td><td><strong>寫卡</strong></td><td>寫入處置碼到卡片</td></tr>
+              <tr><td><code>hisWritePrescription</code></td><td><strong>寫卡</strong></td><td>寫入處方到卡片</td></tr>
+              <tr><td><code>hisGetSecSign</code></td><td><strong>寫卡</strong></td><td>取得安全簽章</td></tr>
+              <tr><td><code>hisUnGetSeqNumber</code></td><td><strong>退卡</strong></td><td>歸還就醫序號</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">目前實作狀態</div>
+          <p>專案的資料模型已經設計好了，但 <strong>SDK 呼叫還沒實作</strong>（<code>src/service/nhi/</code> 是空的）。這些 SDK 函式會在 service 層實作，透過 HTTP 或 FFI 呼叫讀卡機。</p>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="seq-number">四、就醫序號（seqelNumber）</h2>
+        <p>這是整個 IC 卡機制裡最容易搞混的部分。</p>
+
+        <h3 id="what-is-seq">什麼是就醫序號</h3>
+        <p>每次看診，健保署會分配一個<strong>流水號</strong>，代表「這是這張卡的第 N 次就醫」。序號是健保署用來追蹤「這張卡到底看了幾次診」的。</p>
+
+        <h3 id="three-seq">為什麼有三組序號</h3>
+        <p>看 <code>record.schema.ts</code> 裡 <code>icReadCard</code> 的結構，每組序號都有四個欄位：</p>
+
+        <pre><code>{
+  icSeqNo:    "就醫序號",
+  icId:       "IC 卡片 ID",
+  icDateTime: "取號時間",
+  secSign:    "安全簽章",
+}</code></pre>
+
+        <p>三組序號分別是：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>欄位</th><th>場景</th><th>白話</th></tr></thead>
+            <tbody>
+              <tr><td><code>seqelNumber</code></td><td>取卡</td><td>「病人插卡，系統跟健保署要了一個序號」</td></tr>
+              <tr><td><code>seqelNumberUp</code></td><td>取卡（補號）</td><td>「讀卡機離線時先看診，事後補取序號」</td></tr>
+              <tr><td><code>seqelNumberUnget</code></td><td>退卡</td><td>「病人掛了號但沒看診，把序號還回去」</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="why-eject">為什麼要退卡</h3>
+        <p>如果病人掛號後沒看診（等太久走了、掛錯科），序號不退還的話，健保署會認為有一次就醫紀錄，但實際上沒有。長期下來會帳對不上。</p>
+        <p>退卡呼叫 <code>hisUnGetSeqNumber()</code>，拿到退卡的簽章存在 <code>seqelNumberUnget</code>。</p>
+
+        <!-- Section 5 -->
+        <h2 id="write-card">五、寫卡流程</h2>
+        <p>看診結束後，醫師確認處置和處方，系統要把這次的就醫摘要<strong>寫回卡片</strong>。</p>
+
+        <pre><code>醫師完成看診
+  │
+  ├─ 1. 寫入處置碼（例如「92013C 根管治療」）
+  │     → 對應 SDK: hisWriteTreatmentCode()
+  │     → 每個處置各自寫卡，各自拿到簽章
+  │     → 存到 treatRecord.icReadCard.secSign
+  │
+  ├─ 2. 寫入處方（藥品）
+  │     → 對應 SDK: hisWritePrescription()
+  │     → 每個藥品各自寫卡
+  │     → 存到 prescriptionRecord.drug[].icReadCard.secSign
+  │
+  └─ 3. 更新寫卡狀態
+        → icReadCard.isWrite = true</code></pre>
+
+        <h3 id="independent-sign">每個項目獨立寫卡、獨立簽章</h3>
+        <p>這是資料模型裡比較特別的設計：</p>
+
+        <pre><code>record
+├── icReadCard              ← 整筆掛號的讀卡資訊（序號 + 簽章）
+├── treatRecords[]
+│   └── icReadCard          ← 每個處置各自的寫卡狀態 + 簽章
+└── prescriptionRecords[]
+    └── drugs[]
+        └── icReadCard      ← 每個藥品各自的寫卡狀態 + 簽章</code></pre>
+
+        <p>為什麼這樣設計？因為寫卡是<strong>一個動作一個簽章</strong>。一次看診如果做了 3 個處置、開了 2 個藥，就會有 5 個獨立的簽章。IC 上傳時，每個簽章要跟對應的處置 / 藥品配對送出。</p>
+
+        <!-- Section 6 -->
+        <h2 id="card-type">六、卡別：實體卡 vs VCH</h2>
+        <p><code>record.icReadCard.type</code> 有兩種值：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>值</th><th>代表</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td><code>"card"</code></td><td>實體健保卡</td><td>病人拿著卡到現場插卡</td></tr>
+              <tr><td><code>"vch"</code></td><td>虛擬健保卡</td><td>病人用手機出示 QR Code，不需要實體卡</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>VCH（Virtual Card of Health insurance）是健保署推的新制度，讓病人不帶卡也能就醫。</p>
+        <p>兩者的差異：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th></th><th>實體卡</th><th>VCH</th></tr></thead>
+            <tbody>
+              <tr><td>讀取方式</td><td>讀卡機讀晶片</td><td>掃 QR Code 後打 API 驗證</td></tr>
+              <tr><td>安全簽章</td><td>硬體產生</td><td>不同機制（由 VCH 伺服器簽發）</td></tr>
+              <tr><td>寫卡</td><td>實際寫進晶片</td><td>不寫卡（資料直接上傳）</td></tr>
+              <tr><td>離線可用</td><td>可（卡片有本地儲存）</td><td>不可（要連 VCH 伺服器）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">程式碼提示</div>
+          <p>程式碼裡用 <code>type</code> 欄位區分，後續的上傳邏輯會根據卡別走不同路徑。</p>
+        </div>
+
+        <!-- Section 7 -->
+        <h2 id="owe-card">七、欠卡的完整流程</h2>
+        <p>01-domain-intro 提到了欠卡的概念，這裡講完整的資料流向：</p>
+
+        <pre><code>病人沒帶卡
+  │
+  ├─ 1. 櫃台標記欠卡
+  │     → charge.isOweCard = "1"
+  │     → 沒有取卡（seqelNumber 為空）
+  │     → 沒有寫卡（secSign 為空）
+  │
+  ├─ 2. 正常看診、醫師開處置 / 處方
+  │     → 處置和藥品的 icReadCard.isWrite = false
+  │     → 沒有簽章
+  │
+  ├─ 3. 當天 IC 上傳
+  │     → 這筆會被標記為「欠卡」上傳（缺簽章）
+  │     → 健保署知道這筆是欠卡，暫不核付
+  │
+  ├─ 4. 病人下次回來帶卡
+  │     → 補取卡（拿到就醫序號）
+  │     → 補讀IC
+  │     → 補寫卡（把之前的處置和藥品寫進卡片，拿到簽章）
+  │     → charge.isOweCard = "0"
+  │     → 觸發重傳（IC + EMR）
+  │
+  └─ 5. 超過期限沒補卡
+        → 診所自行吸收費用
+        → 健保署不給付這筆</code></pre>
+
+        <h3 id="owe-card-string">isOweCard 為什麼是 String 不是 Boolean</h3>
+        <p><code>charge.isOweCard</code> 的型別是 <code>String</code>，預設 <code>"0"</code>。因為健保署的規格裡用的是 <code>"0"</code> / <code>"1"</code>，不是 true/false。為了跟上傳格式對齊，直接用 String 存。</p>
+
+        <!-- Section 8 -->
+        <h2 id="data-location">八、Customer vs Record — 資料存在哪</h2>
+        <p>取卡和讀IC拿到的資料，分散存在兩個地方：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>資料</th><th>來自哪個動作</th><th>存在 Customer</th><th>存在 Record</th></tr></thead>
+            <tbody>
+              <tr><td>卡號（cardId）</td><td>讀IC</td><td>&#10003;</td><td></td></tr>
+              <tr><td>讀卡簽章（signature）</td><td>讀IC</td><td>&#10003;</td><td></td></tr>
+              <tr><td>歷史就醫紀錄（treatRecords）</td><td>讀IC</td><td>&#10003;</td><td></td></tr>
+              <tr><td>重大傷病（criticalIllness）</td><td>讀IC</td><td>&#10003;</td><td></td></tr>
+              <tr><td>就醫序號（seqelNumber）</td><td>取卡</td><td></td><td>&#10003;</td></tr>
+              <tr><td>寫卡狀態 / 簽章</td><td>寫卡</td><td></td><td>&#10003;</td></tr>
+              <tr><td>退卡簽章（seqelNumberUnget）</td><td>退卡</td><td></td><td>&#10003;</td></tr>
+              <tr><td>上傳狀態（icDaily）</td><td>—</td><td></td><td>&#10003;</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>原則是：</p>
+        <ul>
+          <li><strong>Customer</strong> 存「讀IC 拿到的資訊」— 卡號、過去紀錄。這些不隨掛號改變。</li>
+          <li><strong>Record</strong> 存「取卡 / 寫卡 / 退卡的操作結果」— 序號、簽章、上傳狀態。這些每次看診都不同。</li>
+        </ul>
+
+        <!-- Section 9 -->
+        <h2 id="sdk-field-mapping">九、對照表：SDK 函式 → 資料欄位</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>SDK 函式</th><th>動作</th><th>存到哪個欄位</th></tr></thead>
+            <tbody>
+              <tr><td><code>hisGetSeqNumber</code></td><td>取卡</td><td><code>record.icReadCard.seqelNumber</code></td></tr>
+              <tr><td><code>hisGetBasic</code></td><td>讀IC</td><td><code>customer.icReadCard.cardId</code> / <code>signature</code></td></tr>
+              <tr><td><code>hisReadPrescription</code></td><td>讀IC</td><td><code>customer.icHistory.treatRecords[]</code></td></tr>
+              <tr><td><code>hisGetRegisterPrevent</code></td><td>讀IC</td><td><code>customer.icHistory.criticalIllness[]</code></td></tr>
+              <tr><td><code>hisWriteTreatmentCode</code></td><td>寫卡</td><td><code>record.treatRecords[].icReadCard</code></td></tr>
+              <tr><td><code>hisWritePrescription</code></td><td>寫卡</td><td><code>record.prescriptionRecords[].drugs[].icReadCard</code></td></tr>
+              <tr><td><code>hisGetSecSign</code></td><td>寫卡</td><td>各 <code>secSign</code> 欄位</td></tr>
+              <tr><td><code>hisUnGetSeqNumber</code></td><td>退卡</td><td><code>record.icReadCard.seqelNumberUnget</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 10 -->
+        <h2 id="impl-status">十、目前的實作狀態</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>部分</th><th>狀態</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>資料模型</td><td>完成</td><td>所有 IC 相關的 Schema 都定義好了</td></tr>
+              <tr><td>SDK 呼叫</td><td>未實作</td><td><code>src/service/nhi/</code> 是空的</td></tr>
+              <tr><td>IC 每日上傳</td><td>未實作</td><td>設計文件寫好了（STEP6_IC_DAILY.md）</td></tr>
+              <tr><td>EMR 上傳</td><td>未實作</td><td>設計文件寫好了（STEP7_EMR.md）</td></tr>
+              <tr><td>取卡 / 讀IC API</td><td>未實作</td><td>需要在 service 層封裝 SDK 呼叫</td></tr>
+              <tr><td>寫卡 / 退卡 API</td><td>未實作</td><td>同上</td></tr>
+              <tr><td>欠卡追蹤</td><td>模型有</td><td><code>charge.isOweCard</code> 欄位已存在</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>SDK 呼叫的實作方式有兩種常見做法：</p>
+        <ol>
+          <li><strong>本機 FFI</strong> — 直接用 Bun FFI 呼叫健保署的 DLL / SO</li>
+          <li><strong>中介 HTTP</strong> — 另外跑一個小程式包裝 SDK，主系統透過 HTTP 呼叫</li>
+        </ol>
+        <p>哪種做法比較適合，取決於部署環境和讀卡機的 SDK 格式，這是後續要決定的。</p>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="03">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=03">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="05-nhi-vs-self-pay.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">健保 vs 自費</span>
+          </a>
+          <a class="next" href="08-specialized-care.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">特殊方案</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>錯誤碼查詢表 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .error-count { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--sp-lg); }
+    .category-badge { display: inline-block; padding: 1px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; }
+    .category-badge.ic { background: #dbeafe; color: #1d4ed8; }
+    .category-badge.vhc { background: #f3e8ff; color: #7c3aed; }
+    .category-badge.s5066 { background: #fef3c7; color: #b45309; }
+    #error-table tr { cursor: default; }
+    #error-table td:first-child { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>實作篇</span>
+          <span class="separator">/</span>
+          <span>錯誤碼查詢表</span>
+        </nav>
+
+        <h1>NHI 錯誤碼查詢表</h1>
+        <div class="page-meta">
+          <span class="tag">實作篇</span>
+          <span class="tag">5 min</span>
+          <span class="tag">先修：03 IC 卡操作</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">三類錯誤碼</div>
+          <p>NHI 系統有三個獨立元件，各有自己的錯誤碼體系：</p>
+          <ul>
+            <li><span class="category-badge ic">IC</span> IC 卡操作（v6 API，port 4044）— 範圍 3000~9268</li>
+            <li><span class="category-badge vhc">VHC</span> 虛擬健保卡（port 3033）— 範圍 1001~5023</li>
+            <li><span class="category-badge s5066">5066</span> 認證/簽章元件（port 5066）— 範圍 1000~1799</li>
+          </ul>
+        </div>
+
+        <h2 id="search">搜尋錯誤碼</h2>
+        <div class="filter-bar">
+          <input type="text" id="error-search" placeholder="輸入錯誤碼或關鍵字...">
+          <select id="error-category">
+            <option value="all">全部類別</option>
+            <option value="ic">IC 卡 (port 4044)</option>
+            <option value="vhc">虛擬卡 (port 3033)</option>
+            <option value="5066">5066 元件</option>
+          </select>
+        </div>
+
+        <div class="error-count" id="error-count"></div>
+
+        <div class="table-wrapper">
+          <table id="error-table">
+            <thead><tr><th>錯誤碼</th><th>類別</th><th>說明</th></tr></thead>
+            <tbody id="error-tbody"></tbody>
+          </table>
+        </div>
+
+        <h2 id="usage">程式碼中的使用方式</h2>
+        <pre><code>import { lookupError, createNhiError } from './nhiErrors.js'
+
+// 查找錯誤訊息
+const msg = lookupError('ic', 5008)
+// → '安全模組簽章失敗'
+
+// 建立包含錯誤碼的 Error 物件
+const err = createNhiError('ic', 5008, '', 'writeCard')
+// → Error: 安全模組簽章失敗 (5008)
+// err.nhiCode = 5008
+// err.nhiCategory = 'ic'</code></pre>
+
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="error-codes">標記為已讀</button>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="state-machine.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">Process 狀態機</span>
+          </a>
+          <a class="next" href="button-rules.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">按鈕真值表</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+  <script>
+    // Embedded error data (from nhiErrors.js)
+    const ERROR_DATA = [
+      // IC (port 4044)
+      {c:3000,cat:'ic',m:'輸入參數格式錯誤'},{c:3100,cat:'ic',m:'驗證簽章錯誤'},{c:3200,cat:'ic',m:'尚未驗證健保卡 PIN 碼'},{c:3201,cat:'ic',m:'超過卡片有期限'},{c:3202,cat:'ic',m:'非醫療院所'},{c:3203,cat:'ic',m:'卡片已註銷'},{c:3204,cat:'ic',m:'就醫識別碼編碼失敗'},{c:3205,cat:'ic',m:'限制就醫'},{c:3206,cat:'ic',m:'無新生兒生日'},{c:3207,cat:'ic',m:'新生兒依附就醫已逾時'},{c:3208,cat:'ic',m:'找不到「就醫資料登錄」中的該組資料'},{c:3209,cat:'ic',m:'已寫入診斷碼'},{c:3210,cat:'ic',m:'ICD 10 編碼失敗'},{c:3211,cat:'ic',m:'非同一家醫事機構'},{c:3212,cat:'ic',m:'僅用醫師才有權限呼叫此函式'},{c:3213,cat:'ic',m:'就醫可用次數為零'},{c:3214,cat:'ic',m:'最近 6 次就醫不含就醫類別 AC，不可單獨寫入預防保健或產檢紀錄'},{c:3218,cat:'ic',m:'不允許退掛，退掛時間已超過 24 小時'},{c:3219,cat:'ic',m:'就醫類別為數值才可退掛'},{c:3220,cat:'ic',m:'本筆就醫記錄已經退掛過，不可重覆退掛'},{c:3228,cat:'ic',m:'不在保'},{c:3229,cat:'ic',m:'已停保'},{c:3230,cat:'ic',m:'已退保'},{c:3236,cat:'ic',m:'同一時間重覆上傳'},{c:3237,cat:'ic',m:'未查詢到 Access Token'},{c:3238,cat:'ic',m:'Access Token 已逾時'},{c:3241,cat:'ic',m:'虛擬卡 Token 不存在'},{c:3244,cat:'ic',m:'虛擬健保卡 QR Code 已取得就醫資料'},{c:3300,cat:'ic',m:'金鑰不存在'},{c:3400,cat:'ic',m:'卡片更新失敗'},{c:3401,cat:'ic',m:'退掛失敗'},{c:3500,cat:'ic',m:'PKI 服務失敗'},{c:4000,cat:'ic',m:'讀卡機 timeout'},{c:4012,cat:'ic',m:'未置入安全模組卡'},{c:4013,cat:'ic',m:'未置入健保 IC 卡'},{c:4014,cat:'ic',m:'未置入醫事人員卡'},{c:4029,cat:'ic',m:'IC 卡權限不足'},{c:4032,cat:'ic',m:'所插入非安全模組卡'},{c:4033,cat:'ic',m:'所置入非健保 IC 卡'},{c:4034,cat:'ic',m:'所置入非醫事人員卡'},{c:4042,cat:'ic',m:'醫事人員卡 PIN 尚未認證成功'},{c:4043,cat:'ic',m:'健保卡讀取/寫入作業異常'},{c:4050,cat:'ic',m:'安全模組尚未與 IDC 認證'},{c:4051,cat:'ic',m:'安全模組與 IDC 認證失敗'},{c:4061,cat:'ic',m:'網路不通'},{c:4071,cat:'ic',m:'健保 IC 卡與 IDC 認證失敗'},{c:5001,cat:'ic',m:'就醫可用次數不足'},{c:5002,cat:'ic',m:'卡片已註銷'},{c:5003,cat:'ic',m:'卡片已過有限期限'},{c:5005,cat:'ic',m:'讀卡機的日期時間讀取失敗'},{c:5006,cat:'ic',m:'讀取安全模組內的「醫療院所代碼」失敗'},{c:5007,cat:'ic',m:'寫入一組新的「就醫資料登錄」失敗'},{c:5008,cat:'ic',m:'安全模組簽章失敗'},{c:5009,cat:'ic',m:'無寫入就醫相關紀錄之權限'},{c:5010,cat:'ic',m:'同一天看診兩科(含)以上'},{c:5012,cat:'ic',m:'此人未在保或欠費'},{c:5015,cat:'ic',m:'「門診處方箋」讀取失敗'},{c:5020,cat:'ic',m:'要寫入的資料和健保 IC 卡不是屬於同一人'},{c:5022,cat:'ic',m:'找不到「就醫資料登錄」中的該組資料'},{c:5023,cat:'ic',m:'「就醫資料登錄」寫入失敗'},{c:5028,cat:'ic',m:'HC 卡「就醫費用紀錄」寫入失敗'},{c:5033,cat:'ic',m:'「門診處方箋」寫入失敗'},{c:5056,cat:'ic',m:'讀取醫事人員 ID 失敗'},{c:5067,cat:'ic',m:'安全模組卡「醫療院所代碼」讀取失敗'},{c:5068,cat:'ic',m:'預防保健資料寫入失敗'},{c:5081,cat:'ic',m:'最近 24 小時內同院所未曾就醫，故不可取消就醫'},{c:5102,cat:'ic',m:'使用者所輸入之 pin 值，與卡上之 pin 值不合'},{c:5130,cat:'ic',m:'更新健保 IC 卡內容失敗'},{c:5150,cat:'ic',m:'卡片中無此筆就醫記錄'},{c:5152,cat:'ic',m:'醫療院所不同，不可退掛'},{c:5153,cat:'ic',m:'本筆就醫記錄已經退掛過，不可重覆退掛'},{c:5154,cat:'ic',m:'退掛日期不符合規定'},{c:5174,cat:'ic',m:'取就醫識別碼失敗'},{c:6005,cat:'ic',m:'安全模組卡的外部認證失敗'},{c:6006,cat:'ic',m:'IDC 的外部認證失敗'},{c:6008,cat:'ic',m:'寫入讀卡機日期時間失敗'},{c:6014,cat:'ic',m:'IDC 驗證簽章失敗'},{c:6016,cat:'ic',m:'記憶體空間不足'},{c:6018,cat:'ic',m:'傳入參數錯誤'},{c:9001,cat:'ic',m:'送至 IDC Message Header 檢核不符'},{c:9003,cat:'ic',m:'與 IDC 作業逾時'},{c:9004,cat:'ic',m:'IDC 異常無法 Service'},{c:9011,cat:'ic',m:'IDC 驗證健保 IC 卡失敗'},{c:9013,cat:'ic',m:'無效的安全模組卡'},{c:9039,cat:'ic',m:'HCA 密碼(PIN 碼)不正確'},{c:9042,cat:'ic',m:'HCA 密碼已過期'},{c:9043,cat:'ic',m:'HCA PIN 碼已鎖住'},{c:9056,cat:'ic',m:'HCA 讀卡機或憑證未安裝'},{c:9060,cat:'ic',m:'安全模組卡遭停約處罰'},{c:9061,cat:'ic',m:'安全模組卡不在有效期內'},{c:9062,cat:'ic',m:'安全模組卡合約逾期或尚未生效'},{c:9083,cat:'ic',m:'不在保'},{c:9084,cat:'ic',m:'停保中'},{c:9085,cat:'ic',m:'已退保'},{c:9086,cat:'ic',m:'個人欠費'},{c:9129,cat:'ic',m:'持卡人於非限制院所就診'},{c:9130,cat:'ic',m:'醫事卡失效'},{c:9140,cat:'ic',m:'醫事卡逾效期'},{c:9200,cat:'ic',m:'安全模組檔目錄錯誤或不存在'},{c:9204,cat:'ic',m:'找不到讀卡機，或 PCSC 環境異常'},{c:9205,cat:'ic',m:'開啟讀卡機連結埠失敗'},{c:9210,cat:'ic',m:'健保 IC 卡內部認證失敗'},{c:9240,cat:'ic',m:'雲端安全模組主控台沒起動'},{c:9244,cat:'ic',m:'醫事機構卡 PIN 碼卡尚未認證'},{c:9250,cat:'ic',m:'虛擬醫師驗 PIN 失敗'},{c:9251,cat:'ic',m:'虛擬醫師卡逾時，請重新登入'},{c:9267,cat:'ic',m:'同一醫師卡在另外一台電腦登入'},{c:9268,cat:'ic',m:'IDC 驗證虛擬醫師卡失敗'},
+      // VHC (port 3033)
+      {c:1001,cat:'vhc',m:'向雲端 server 取雲端藥歷失敗'},{c:1004,cat:'vhc',m:'向雲端 server 取健保卡資料失敗'},{c:1005,cat:'vhc',m:'向雲端 server 取 QRCodeToken 失敗'},{c:1006,cat:'vhc',m:'向雲端 server 更新健保卡資料失敗'},{c:1007,cat:'vhc',m:'向雲端 server 取就醫序號失敗'},{c:1009,cat:'vhc',m:'向雲端 server 退掛失敗'},{c:1011,cat:'vhc',m:'取 HospID & SAMID 錯誤'},{c:1013,cat:'vhc',m:'認證碼編號無效，請重新安裝'},{c:1015,cat:'vhc',m:'Device Token 過期，請關閉程式後再重新啟動'},{c:1018,cat:'vhc',m:'QRCode 過期，請重刷 QRCode'},{c:1019,cat:'vhc',m:'QRCode 不存在，請重刷 QRCode'},{c:1020,cat:'vhc',m:'重複使用 QRCode，請就診民眾重新整理頁面'},{c:1021,cat:'vhc',m:'QRCode Token 過期，請重刷 QRCode'},{c:1027,cat:'vhc',m:'取重大傷病資料失敗'},{c:1042,cat:'vhc',m:'醫事機構未參與虛擬健保卡試辦案'},{c:1043,cat:'vhc',m:'版本不正確'},{c:1045,cat:'vhc',m:'無登錄資料且離線，請使用者接上網路進行安裝'},{c:1046,cat:'vhc',m:'離線使用認證已過期，請連上網路更新'},{c:1050,cat:'vhc',m:'註冊失敗'},{c:1054,cat:'vhc',m:'重複註冊'},{c:1099,cat:'vhc',m:'離線不提供此 API 服務'},{c:1101,cat:'vhc',m:'裝置認證金鑰 Device Token 已過期'},{c:1102,cat:'vhc',m:'裝置認證 Device Token 不存在'},{c:1103,cat:'vhc',m:'QRCode Token 已過期，請重新讀取上傳 QRCode'},{c:1106,cat:'vhc',m:'vhcCloudToken 不存在'},{c:1107,cat:'vhc',m:'vhcCloudToken 已到期'},{c:1111,cat:'vhc',m:'視訊診療，限制同一個 QRCode 只能取一次就醫序號'},{c:1113,cat:'vhc',m:'SAMID 與伺服器端的資料不符'},{c:2000,cat:'vhc',m:'離線狀態下成功讀取 QRCode'},{c:2101,cat:'vhc',m:'QRCode 已過有效期限'},{c:2106,cat:'vhc',m:'SDK 目前是離線狀態'},{c:2107,cat:'vhc',m:'離線上傳失敗'},{c:2108,cat:'vhc',m:'QRCode 解密錯誤'},{c:4000,cat:'vhc',m:'讀卡機 timeout'},{c:4012,cat:'vhc',m:'未置入安全模組卡'},{c:4013,cat:'vhc',m:'未置入虛擬健保卡'},{c:4061,cat:'vhc',m:'網路不通'},{c:5001,cat:'vhc',m:'就醫可用次數不足'},{c:5002,cat:'vhc',m:'卡片已註銷'},{c:5003,cat:'vhc',m:'卡片已過有限期限'},{c:5005,cat:'vhc',m:'讀取雲端 server 時間失敗'},{c:5020,cat:'vhc',m:'要寫入的資料和虛擬健保卡不是屬於同一人'},{c:5023,cat:'vhc',m:'虛擬健保卡「就醫資料登錄」寫入失敗'},
+      // 5066
+      {c:1000,cat:'5066',m:'控制軟體尚未初始化'},{c:1001,cat:'5066',m:'控制軟體已初始化'},{c:1002,cat:'5066',m:'未查詢到指定的或是任何有效的裝置名稱'},{c:1003,cat:'5066',m:'正式卡與測試卡不能混用'},{c:1100,cat:'5066',m:'沒有發現預設 PCSC 讀卡機'},{c:1101,cat:'5066',m:'目前沒有使用任何 PCSC 讀卡機'},{c:1102,cat:'5066',m:'未置入卡片'},{c:1103,cat:'5066',m:'切換卡片應用程式失敗'},{c:1119,cat:'5066',m:'PCSC 發生其它錯誤'},{c:1200,cat:'5066',m:'無法載入 Reader.dll 檔案'},{c:1201,cat:'5066',m:'開啟 Comport 失敗'},{c:1202,cat:'5066',m:'操作實體讀卡機失敗'},{c:1300,cat:'5066',m:'SAM 進入模式一失敗'},{c:1301,cat:'5066',m:'SAM 進入模式二失敗'},{c:1302,cat:'5066',m:'醫事機構已超過合約起迄'},{c:1303,cat:'5066',m:'醫事機構已停權'},{c:1304,cat:'5066',m:'SAM 已註銷'},{c:1400,cat:'5066',m:'醫事人員卡進入模式一失敗'},{c:1401,cat:'5066',m:'醫事人員卡進入模式二失敗'},{c:1402,cat:'5066',m:'醫事人員卡進入模式三失敗'},{c:1410,cat:'5066',m:'醫事人員卡驗證 PIN 碼失敗'},{c:1420,cat:'5066',m:'HCA 驗簽失敗'},{c:1421,cat:'5066',m:'HCA 簽章逾時'},{c:1422,cat:'5066',m:'憑證不在有效期內'},{c:1500,cat:'5066',m:'健保卡進入模式一失敗'},{c:1501,cat:'5066',m:'健保卡進入模式二失敗'},{c:1510,cat:'5066',m:'實體健保卡並無設定 PIN 碼'},{c:1511,cat:'5066',m:'尚未驗證 PIN 碼'},{c:1514,cat:'5066',m:'驗證 HC PIN 碼失敗'},{c:1520,cat:'5066',m:'虛擬健保卡 Token 格式錯誤'},{c:1521,cat:'5066',m:'虛擬健保卡 Token 已逾時'},{c:1600,cat:'5066',m:'使用讀卡機名稱無法查詢到 PCSC 讀卡機'},{c:1601,cat:'5066',m:'自動偵測預設讀卡機失敗'},{c:1610,cat:'5066',m:'雲端安全模組檔案格式錯誤'},{c:1700,cat:'5066',m:'與 DC 通訊連線異常'},{c:1701,cat:'5066',m:'與 DC 通訊命令代碼不存在'},{c:1702,cat:'5066',m:'與 DC 通訊回覆 HTTP 相關異常代碼'},{c:1703,cat:'5066',m:'Session 不存在或已逾期'},{c:1707,cat:'5066',m:'HCA 卡片已登出或在其它主機登入'},{c:1799,cat:'5066',m:'DC 端未定義錯誤'},
+    ];
+
+    const CAT_LABELS = { ic: 'IC', vhc: 'VHC', '5066': '5066' };
+    const CAT_CLASSES = { ic: 'ic', vhc: 'vhc', '5066': 's5066' };
+
+    const searchInput = document.getElementById('error-search');
+    const categorySelect = document.getElementById('error-category');
+    const tbody = document.getElementById('error-tbody');
+    const countEl = document.getElementById('error-count');
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categorySelect.value;
+
+      const filtered = ERROR_DATA.filter(e => {
+        if (cat !== 'all' && e.cat !== cat) return false;
+        if (!q) return true;
+        return String(e.c).includes(q) || e.m.toLowerCase().includes(q);
+      });
+
+      countEl.textContent = `顯示 ${filtered.length} / ${ERROR_DATA.length} 筆`;
+
+      tbody.innerHTML = filtered.map(e => `
+        <tr>
+          <td>${e.c}</td>
+          <td><span class="category-badge ${CAT_CLASSES[e.cat]}">${CAT_LABELS[e.cat]}</span></td>
+          <td>${e.m}</td>
+        </tr>
+      `).join('');
+    }
+
+    searchInput.addEventListener('input', render);
+    categorySelect.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>

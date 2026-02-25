@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>加成與特殊情境 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>臨床篇</span>
+          <span class="separator">/</span>
+          <span>加成與特殊情境</span>
+        </nav>
+
+        <h1>看診時段加成與特殊情境 — 時間、地點、身份的附加規則</h1>
+        <div class="page-meta">
+          <span class="tag">臨床篇</span>
+          <span class="tag">15 min</span>
+          <span class="tag">先修：病人身份與部分負擔</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道同樣的處置，什麼時候做、在哪裡做、誰來做，會影響點數和部分負擔。涵蓋時段加成、兒童加成、山地離島加成、重大傷病、急診、轉診、代檢代診、PCS 碼等情境。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="consultation-fee">一、診察費 — 不只是初診/複診</h2>
+
+        <h3 id="basic-consultation">基本診察費</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>類型</th><th>基本點數</th></tr></thead>
+            <tbody>
+              <tr><td><code>00101C</code></td><td>初診</td><td>較高</td></tr>
+              <tr><td><code>00201C</code></td><td>複診</td><td>較低</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>判定標準：<strong>最近 2 年內</strong>在同一家診所有看過 → 複診。沒看過 → 初診。</p>
+
+        <h3 id="time-surcharge">時段加成</h3>
+        <p>同一個診察費代碼，在不同時段有不同的加成：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>時段</th><th>代碼</th><th>加成</th><th>部分負擔</th></tr></thead>
+            <tbody>
+              <tr><td>日間門診（正常時段）</td><td><code>00201C</code></td><td>無</td><td>NT$50（診所）</td></tr>
+              <tr><td>夜間門診</td><td><code>00207C</code></td><td>+30%</td><td>NT$50</td></tr>
+              <tr><td>例假日門診</td><td><code>00208C</code></td><td>+40%</td><td>NT$50</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="time-definition">時段定義</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>時段</th><th>時間</th></tr></thead>
+            <tbody>
+              <tr><td>日間</td><td>有排診的正常門診時段</td></tr>
+              <tr><td>夜間</td><td>通常是 18:00 以後（各院所定義）</td></tr>
+              <tr><td>例假日</td><td>週六下午、週日、國定假日</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">注意</div>
+          <p>時段加成是加在<strong>診察費</strong>上，不是加在所有處置上。處置碼的點數不會因為時段而改變。</p>
+        </div>
+
+        <h3 id="time-system-impact">對系統的影響</h3>
+        <p>掛號時需要記錄「看診時段」，影響：</p>
+        <ul>
+          <li>診察費代碼的選擇（00201C vs 00207C vs 00208C）</li>
+          <li>申報時的點數計算</li>
+        </ul>
+        <p>目前 Regist Model 有 <code>date</code> 但沒有明確的「時段」欄位。系統可以：</p>
+        <ol>
+          <li>從門診排班表判斷時段</li>
+          <li>或讓掛號時選擇時段類型</li>
+        </ol>
+
+        <!-- Section 2 -->
+        <h2 id="child-surcharge">二、5 歲以下兒童加成（詳細版）</h2>
+        <p>07-patient-identity-copayment 提過 5 歲以下兒童有 30% 加成，這裡補完細節：</p>
+
+        <h3 id="child-scope">加成範圍</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>加成？</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>診察費</td><td>&#10003; 30%</td><td></td></tr>
+              <tr><td>處置費</td><td>&#10007;</td><td>處置碼點數不變</td></tr>
+              <tr><td>藥費</td><td>&#10007;</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>只有診察費加成 30%，其他不變。</p>
+
+        <h3 id="child-age-calc">年齡計算</h3>
+        <p>以<strong>看診當日</strong>為基準，計算實足年齡：</p>
+        <ul>
+          <li>2021-03-15 出生 → 2026-03-14 看診 = 4 歲 364 天 → &#10003; 加成</li>
+          <li>2021-03-15 出生 → 2026-03-15 看診 = 5 歲 0 天 → &#10007; 不加成</li>
+        </ul>
+        <p>系統要用 <code>customer.birthday</code> 和 <code>regist.date</code> 精確計算。</p>
+
+        <!-- Section 3 -->
+        <h2 id="remote-area">三、山地離島加成</h2>
+
+        <h3 id="remote-background">背景</h3>
+        <p>偏遠地區的醫療資源不足，健保有額外加成鼓勵醫師到偏遠地區服務。</p>
+
+        <h3 id="remote-rules">加成規則</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>地區</th><th>加成比例</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>山地地區</td><td>+20% 以上</td><td>依衛福部公告的山地鄉清單</td></tr>
+              <tr><td>離島地區</td><td>+20% 以上</td><td>澎湖、金門、馬祖、蘭嶼、綠島等</td></tr>
+              <tr><td>偏遠地區</td><td>較低加成</td><td>介於一般和山地之間</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="remote-system-impact">對系統的影響</h3>
+        <ul>
+          <li><code>barrier.addition = "1"</code> 表示山地離島加成</li>
+          <li>影響的是整筆申報的加成比例，不是單一處置碼</li>
+          <li>大多數牙科診所在都市，這個加成用到的機會不高</li>
+        </ul>
+
+        <!-- Section 4 -->
+        <h2 id="major-illness">四、重大傷病的門診加成</h2>
+        <p>持重大傷病卡的病人，在<strong>傷病範圍內</strong>的就醫：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>影響</th></tr></thead>
+            <tbody>
+              <tr><td>部分負擔</td><td>免收</td></tr>
+              <tr><td>診察費</td><td>可能有加成（依傷病類別）</td></tr>
+              <tr><td>處置費</td><td>不變</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="oral-cancer">口腔癌的特殊情況</h3>
+        <p>口腔癌是牙科最常遇到的重大傷病。口腔癌患者：</p>
+        <ul>
+          <li>免部分負擔（癌症相關就醫）</li>
+          <li>洗牙從 180 天放寬到 90 天</li>
+          <li>癌症治療前的牙科處理（如拔牙）可能有額外給付</li>
+        </ul>
+
+        <!-- Section 5 -->
+        <h2 id="emergency">五、急診</h2>
+
+        <h3 id="dental-emergency-def">牙科急診的定義</h3>
+        <p>牙科沒有「急診室」的概念（不像內外科）。但有些情況算「急診性質」：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>處理</th></tr></thead>
+            <tbody>
+              <tr><td>非門診時間來院（牙痛）</td><td>夜間/假日門診診察費</td></tr>
+              <tr><td>外傷（跌倒撞斷牙）</td><td>可能加報外傷處置碼</td></tr>
+              <tr><td>蜂窩性組織炎</td><td>通常轉醫院急診</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="rxway-emergency">rxWay 的急診碼</h3>
+        <p>系統 <code>rxWay</code> 有 <code>{ nhiCode: "6", name: "緊急傷病" }</code>。</p>
+        <p>當看診性質是緊急傷病時，使用這個調劑方式碼。影響：</p>
+        <ul>
+          <li>部分負擔計算可能不同</li>
+          <li>申報類別不同</li>
+        </ul>
+
+        <!-- Section 6 -->
+        <h2 id="referral">六、轉診</h2>
+
+        <h3 id="when-referral">什麼時候需要轉診</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>從</th><th>到</th></tr></thead>
+            <tbody>
+              <tr><td>阻生智齒太困難</td><td>一般診所</td><td>口腔外科（醫院）</td></tr>
+              <tr><td>疑似口腔癌</td><td>一般診所</td><td>醫院（切片）</td></tr>
+              <tr><td>需要全身麻醉</td><td>一般診所</td><td>醫院</td></tr>
+              <tr><td>牙周手術超出診所能力</td><td>一般診所</td><td>牙周專科</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="referral-form">轉診單</h3>
+        <p>轉出診所需要開立<strong>轉診單</strong>，內容：</p>
+        <ul>
+          <li>病人基本資料</li>
+          <li>轉診原因</li>
+          <li>已做的處置</li>
+          <li>建議的後續處理</li>
+        </ul>
+
+        <h3 id="referral-copayment">對部分負擔的影響</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>就醫方式</th><th>到醫院的部分負擔</th></tr></thead>
+            <tbody>
+              <tr><td>有轉診單</td><td>較低（鼓勵分級醫療）</td></tr>
+              <tr><td>無轉診單直接去大醫院</td><td>較高</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="reverse-referral">逆轉診</h3>
+        <p>醫院做完專科處理後，開「逆轉診單」把病人轉回原本的診所繼續追蹤。</p>
+
+        <h3 id="referral-system-impact">對系統的影響</h3>
+        <p>目前系統沒有轉診相關功能。如果要加：</p>
+        <ul>
+          <li>需要記錄轉出/轉入資訊</li>
+          <li>轉診單的列印功能</li>
+          <li>追蹤轉診後的回診狀態</li>
+        </ul>
+
+        <!-- Section 7 -->
+        <h2 id="agent-clinic">七、代檢代診（agentClinic）</h2>
+
+        <h3 id="what-is-agent-clinic">什麼是代檢代診</h3>
+        <p>有些檢查診所做不了（如 CT、MRI），需要送到別的機構做。這叫「代檢」。</p>
+        <p>treatRecord 裡有 <code>agentClinic</code> 欄位：</p>
+        <pre><code>agentClinic: {
+  nhiCode: "",   // 代檢機構的健保代碼
+  name: "",      // 代檢機構名稱
+}</code></pre>
+
+        <h3 id="common-agent-exam">牙科常見的代檢</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>為什麼要代檢</th></tr></thead>
+            <tbody>
+              <tr><td>CBCT（3D 電腦斷層）</td><td>診所沒有 CBCT 設備</td></tr>
+              <tr><td>病理切片</td><td>需要送到病理實驗室</td></tr>
+              <tr><td>血液檢查</td><td>診所沒有檢驗設備</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="agent-billing">申報方式</h3>
+        <p>代檢的費用由<strong>開單的診所</strong>申報，但要註明代檢機構。代檢機構不重複申報。</p>
+
+        <!-- Section 8 -->
+        <h2 id="pcs-code">八、PCS 碼（牙面/部位碼）</h2>
+        <p>treatRecord 裡有 <code>pcs</code> 欄位：</p>
+        <pre><code>pcs: {
+  nhiCode: "",    // PCS 代碼
+  position: "",   // 部位描述
+}</code></pre>
+
+        <h3 id="what-is-pcs">什麼是 PCS</h3>
+        <p>PCS（Procedure Coding System）在牙科用來標記<strong>處置的精確部位</strong>，比 FDI 牙位更細。</p>
+        <p>例如補牙的 PCS 碼可以描述：</p>
+        <ul>
+          <li>哪幾個面（近心面、遠心面、咬合面...）</li>
+          <li>頰側或舌側</li>
+        </ul>
+
+        <h3 id="surface-codes">常見的牙面代碼</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>面</th><th>英文</th></tr></thead>
+            <tbody>
+              <tr><td>M</td><td>近心面</td><td>Mesial</td></tr>
+              <tr><td>D</td><td>遠心面</td><td>Distal</td></tr>
+              <tr><td>O</td><td>咬合面</td><td>Occlusal</td></tr>
+              <tr><td>B</td><td>頰側面</td><td>Buccal</td></tr>
+              <tr><td>L</td><td>舌側面</td><td>Lingual</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>補牙的面數（89001C 一面、89002C 二面）就是看 PCS 碼有幾個面。</p>
+
+        <h3 id="pcs-system-impact">對系統的影響</h3>
+        <p>PCS 碼主要用於：</p>
+        <ul>
+          <li>確認補牙的面數碼是否正確（PCS 記錄了 MO 兩面，就該報 89002C）</li>
+          <li>EMR 上傳時附帶精確部位資訊</li>
+          <li>減少核刪風險（有 PCS 碼佐證面數）</li>
+        </ul>
+
+        <!-- Section 9 -->
+        <h2 id="quick-reference">九、速查：哪些情境會改變申報</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>因素</th><th>影響什麼</th><th>系統欄位</th></tr></thead>
+            <tbody>
+              <tr><td>時段（夜間/假日）</td><td>診察費代碼 + 點數</td><td>需新增或推算</td></tr>
+              <tr><td>5 歲以下</td><td>診察費 +30%</td><td><code>customer.birthday</code></td></tr>
+              <tr><td>山地離島</td><td>整筆加成</td><td><code>barrier.addition</code></td></tr>
+              <tr><td>重大傷病</td><td>免部分負擔 + 可能加成</td><td><code>barrier.nhiCode</code></td></tr>
+              <tr><td>急診</td><td>部分負擔 + 申報類別</td><td><code>rxWay.nhiCode = "6"</code></td></tr>
+              <tr><td>孕婦</td><td>洗牙 90 天 + 用藥限制</td><td><code>rxWay.nhiCode = "5"</code></td></tr>
+              <tr><td>身障</td><td>診察費加成 + 調劑碼</td><td><code>rxWay.nhiCode = "4"</code></td></tr>
+              <tr><td>轉診</td><td>部分負擔減免</td><td>需新增</td></tr>
+              <tr><td>代檢</td><td>代檢機構申報</td><td><code>treatRecord.agentClinic</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="12">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=12">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="11-multi-visit.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">多次療程規則</span>
+          </a>
+          <a class="next" href="13-dispensing-pharmacy.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">調劑與藥品</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多次療程規則 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>臨床篇</span>
+          <span class="separator">/</span>
+          <span>多次療程規則</span>
+        </nav>
+
+        <h1>多次療程與處置碼邊界案例 — 跨多次看診的申報規則</h1>
+        <div class="page-meta">
+          <span class="tag">臨床篇</span>
+          <span class="tag">20 min</span>
+          <span class="tag">先修：病歷結構、申報合規</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道一個治療分好幾次完成時，每次該報什麼碼。涵蓋根管治療、補牙、拔牙、洗牙、X 光等多次療程的申報規則與處置碼互斥表。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="why-separate">一、為什麼要單獨講這個</h2>
+        <p>牙科很多治療不是一次就結束：</p>
+        <ul>
+          <li>根管治療：2-5 次</li>
+          <li>假牙製作：3-5 次</li>
+          <li>牙周統合照護：數個月</li>
+          <li>矯正：1-3 年</li>
+        </ul>
+        <p>每次回診都要掛號、都要申報，但<strong>不是每次都能報同一個碼</strong>。報錯 = 核刪。</p>
+
+        <!-- Section 2 -->
+        <h2 id="root-canal">二、根管治療 — 最常見的多次療程</h2>
+
+        <h3 id="root-canal-overview">療程概述</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>次數</th><th>做什麼</th><th>能報什麼碼</th></tr></thead>
+            <tbody>
+              <tr><td>第 1 次</td><td>開髓、清根管、放藥</td><td>90001C/90002C/90003C（按根數）</td></tr>
+              <tr><td>第 2-N 次</td><td>沖洗、換藥、繼續清</td><td>90015C（根管治療急症處理）或診察費</td></tr>
+              <tr><td>最後 1 次</td><td>充填根管</td><td>90001C/90002C/90003C（充填）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="root-canal-rules">關鍵規則</h3>
+        <p><strong>同一顆牙的根管治療，處置碼只能報 1 次（開始）+ 1 次（充填）。</strong>中間的回診次數不限，但不能每次都報 90001C。</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>申報方式</th><th>正確？</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>第 1 次報 90002C，最後一次報 90002C</td><td>&#10003;</td><td>開始 + 充填各報 1 次</td></tr>
+              <tr><td>每次回診都報 90002C</td><td>&#10007;</td><td>核刪 — 同顆牙重複報</td></tr>
+              <tr><td>中間回診報 00201C（複診費）</td><td>&#10003;</td><td>只收診察費</td></tr>
+              <tr><td>中間回診報 90015C</td><td>&#10003;</td><td>根管急症處理（如果有症狀）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="root-count">根數判斷</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>根數</th><th>點數</th><th>適用牙位</th></tr></thead>
+            <tbody>
+              <tr><td><code>90001C</code></td><td>單根</td><td>較低</td><td>前牙、下顎小臼齒</td></tr>
+              <tr><td><code>90002C</code></td><td>雙根</td><td>中</td><td>上顎小臼齒</td></tr>
+              <tr><td><code>90003C</code></td><td>三根以上</td><td>較高</td><td>上下顎大臼齒</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>根數不是自己決定的</strong>，有解剖學的對照表。報錯根數也會被核刪。</p>
+
+        <h3 id="retreatment">再治療（retreatment）</h3>
+        <p>如果之前做過根管，這次要重新做：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>能再報嗎</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>前次根管失敗，需要重做</td><td>&#10003;</td><td>但需要間隔足夠時間 + 合理的臨床理由</td></tr>
+              <tr><td>前次剛做完 1 個月就重做</td><td>&#9888;</td><td>容易被質疑「前次是否真的做完」</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="treat-records-root-canal">treatRecords 的記錄方式</h3>
+        <pre><code>// 第 1 次：根管開始
+{
+  nhiCode: "90002C",
+  name: "雙根根管治療",
+  teeth: ["25"],          // FDI 牙位
+  quantity: 1,
+  icd10: { nhiCode: "K04.02", name: "不可逆性牙髓炎" },
+}
+
+// 中間回診：只有診察費（不加 treatRecord）
+
+// 最後一次：根管充填
+{
+  nhiCode: "90002C",
+  name: "雙根根管治療-充填",
+  teeth: ["25"],
+  quantity: 1,
+  icd10: { nhiCode: "K04.02", name: "不可逆性牙髓炎" },
+}</code></pre>
+
+        <h3 id="root-canal-system-impact">對系統的影響</h3>
+        <p>系統應該能：</p>
+        <ol>
+          <li>查詢某顆牙是否有進行中的根管療程</li>
+          <li>防止同顆牙在療程中重複報 90001C-90003C</li>
+          <li>提醒醫師「這顆牙上次報過根管，中間回診請用 00201C 或 90015C」</li>
+        </ol>
+
+        <!-- Section 3 -->
+        <h2 id="filling">三、補牙 — 看似簡單但有陷阱</h2>
+
+        <h3 id="filling-surface-rules">面數規則</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>面數</th><th>點數</th></tr></thead>
+            <tbody>
+              <tr><td><code>89001C</code></td><td>一面</td><td>800</td></tr>
+              <tr><td><code>89002C</code></td><td>二面</td><td>1,070</td></tr>
+              <tr><td><code>89003C</code></td><td>三面以上</td><td>1,340</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>同一顆牙、同一天，只能報一個面數碼。</strong>不能拆成「先補一面，再補兩面」分開報。</p>
+
+        <h3 id="same-day-multi-teeth">陷阱：同日多顆</h3>
+        <p>同一天補多顆牙是可以的，每顆牙分別報：</p>
+        <pre><code>#14 補牙（二面）→ 89002C × 1
+#15 補牙（一面）→ 89001C × 1
+→ 合計 2 筆 treatRecord ✓</code></pre>
+        <p>但如果同一顆牙：</p>
+        <pre><code>#14 補牙（一面）→ 89001C × 1
+#14 補牙（二面）→ 89002C × 1
+→ ✗ 核刪！同顆牙只能報面數最大的那個</code></pre>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">常見錯誤</div>
+          <p>同一顆牙同日拆開報不同面數碼，會被核刪。應該只報面數最大的那一個。</p>
+        </div>
+
+        <h3 id="filling-short-term">短期內再補</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>能報嗎</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>同顆牙 30 天內再補</td><td>&#9888;</td><td>審查可能質疑「上次沒補好？」</td></tr>
+              <tr><td>同顆牙 90 天後再補</td><td>&#10003;</td><td>合理範圍（可能是新的蛀牙面）</td></tr>
+              <tr><td>不同顆牙同天補</td><td>&#10003;</td><td>完全沒問題</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="extraction">四、拔牙 — 碼的選擇</h2>
+
+        <h3 id="extraction-codes">拔牙代碼</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>類型</th><th>適用</th></tr></thead>
+            <tbody>
+              <tr><td><code>92013C</code></td><td>簡單拔牙</td><td>牙根不複雜、可直接拔</td></tr>
+              <tr><td><code>92014C</code></td><td>複雜拔牙</td><td>殘根、斷裂、需要翻瓣</td></tr>
+              <tr><td><code>92015C</code></td><td>齒切除術</td><td>需要切割牙齒</td></tr>
+              <tr><td><code>92016C</code></td><td>阻生齒拔除</td><td>智齒或其他阻生牙</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="extraction-logic">判斷邏輯</h3>
+        <pre><code>這顆牙是阻生的嗎？
+├── 是 → 92016C（不管難不難拔）
+└── 否
+    ├── 可以直接拔嗎？
+    │   ├── 是 → 92013C
+    │   └── 否
+    │       ├── 需要切割嗎？
+    │       │   ├── 是 → 92015C
+    │       │   └── 否 → 92014C</code></pre>
+
+        <h3 id="same-day-multi-extraction">同日拔多顆</h3>
+        <p>可以，每顆牙分別報碼。但要注意：</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>合理？</th></tr></thead>
+            <tbody>
+              <tr><td>同日拔 2 顆智齒（同側上下）</td><td>&#10003; 常見做法</td></tr>
+              <tr><td>同日拔 4 顆智齒</td><td>&#9888; 可行但較少見</td></tr>
+              <tr><td>同日拔 8 顆牙</td><td>&#10007; 審查一定質疑</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>拔太多顆會被質疑「一次拔這麼多合理嗎？病人承受得了嗎？」</p>
+
+        <h3 id="extraction-self-pay">拔牙後的膠原蛋白/補骨</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>健保</th><th>自費</th></tr></thead>
+            <tbody>
+              <tr><td>拔牙本身</td><td>&#10003;</td><td></td></tr>
+              <tr><td>膠原蛋白填入</td><td></td><td>&#10003;</td></tr>
+              <tr><td>骨粉填入</td><td></td><td>&#10003;</td></tr>
+              <tr><td>PRF（自體血小板）</td><td></td><td>&#10003;</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>拔牙碼走健保，填入的材料走自費 — 典型的混合收費。</p>
+
+        <!-- Section 5 -->
+        <h2 id="scaling">五、洗牙 — 頻率是最大問題</h2>
+
+        <h3 id="scaling-core-rules">核心規則回顧</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>身份</th><th>代碼</th><th>間隔</th></tr></thead>
+            <tbody>
+              <tr><td>一般（13 歲以上）</td><td><code>91004C</code></td><td>180 天</td></tr>
+              <tr><td>特殊身份</td><td><code>91004C</code></td><td>90 天</td></tr>
+              <tr><td>孕婦</td><td><code>91017C</code></td><td>90 天</td></tr>
+              <tr><td>未滿 13 歲</td><td>—</td><td>不給付全口洗牙</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="cross-clinic">跨院問題</h3>
+        <p>洗牙頻率是<strong>全國性的</strong>，不是「在你家診所 180 天」。</p>
+        <pre><code>病人 3 月 1 日在 A 診所洗牙
+病人 6 月 1 日來你的 B 診所要洗牙
+→ 只過了 92 天 → 核刪！</code></pre>
+        <p>系統查得到自己的歷史，但查不到別家的。怎麼辦？</p>
+        <p><strong>讀 IC。</strong> IC 卡上有最近 6 次就醫紀錄，包含在其他診所的。讀IC 後可以看到上次洗牙的日期。</p>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">系統驗證建議</div>
+          <ol>
+            <li>醫師開 91004C 時，檢查自家 DB 裡的上次洗牙日期</li>
+            <li>同時檢查 IC 卡上的就醫紀錄（<code>customer.icHistory.treatRecords</code>）</li>
+            <li>如果間隔不足，跳出警告，讓醫師決定是否繼續（可能有特殊身份例外）</li>
+          </ol>
+        </div>
+
+        <!-- Section 6 -->
+        <h2 id="xray">六、X 光 — 容易重複的項目</h2>
+
+        <h3 id="xray-codes">代碼</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>代碼</th><th>類型</th><th>每次</th></tr></thead>
+            <tbody>
+              <tr><td><code>97001C</code></td><td>根尖 X 光（periapical）</td><td>單張</td></tr>
+              <tr><td><code>97002C</code></td><td>咬翼 X 光（bitewing）</td><td>單張</td></tr>
+              <tr><td><code>01271C</code></td><td>環口 X 光（panoramic）</td><td>全口 1 張</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="xray-frequency">頻率問題</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>類型</th><th>限制</th></tr></thead>
+            <tbody>
+              <tr><td>根尖片</td><td>無頻率限制，但要有臨床理由</td></tr>
+              <tr><td>咬翼片</td><td>無頻率限制</td></tr>
+              <tr><td>環口片</td><td>有間隔限制（通常 6 個月）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>同一次看診拍多張根尖片是合理的（不同顆牙各拍一張），每張分別報碼。</p>
+
+        <h3 id="xray-rejection">什麼時候會被核刪</h3>
+        <ul>
+          <li>短期內重複拍環口片（沒有合理理由）</li>
+          <li>同一次看診拍 10 張以上根尖片（正常全口根尖片是 14-16 張，但要有做全口檢查的理由）</li>
+          <li>病歷上沒有記載「為什麼要拍」</li>
+        </ul>
+
+        <!-- Section 7 -->
+        <h2 id="mutual-exclusion">七、處置碼互斥表 — 速查</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>碼 A</th><th>碼 B</th><th>互斥</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>89001C-89005C（補牙）</td><td>96001C（麻醉）</td><td>&#10003;</td><td>補牙碼已含麻醉</td></tr>
+              <tr><td>91004C（全口洗牙）</td><td>91003C（局部洗牙）</td><td>&#10003;</td><td>同日不可同時報</td></tr>
+              <tr><td>92013C（簡單拔牙）</td><td>96001C（麻醉）</td><td>&#10007;</td><td>可同時報</td></tr>
+              <tr><td>90001C-90003C（根管）</td><td>96001C（麻醉）</td><td>&#10007;</td><td>可同時報</td></tr>
+              <tr><td>92013C（簡單拔牙）</td><td>92014C（複雜拔牙）</td><td>&#10003;</td><td>同顆牙只能報一個</td></tr>
+              <tr><td>89006C（覆髓）</td><td>89001C-89005C（補牙）</td><td>&#10007;</td><td>可同時報（覆髓 + 補牙）</td></tr>
+              <tr><td>00101C（初診）</td><td>00201C（複診）</td><td>&#10003;</td><td>同日只能報一個</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="filling-no-anesthesia">補牙不含麻醉 — 容易犯的錯</h3>
+        <p>這是最常見的核刪原因之一：</p>
+        <pre><code>✗ 錯誤：
+  89001C 銀粉一面     800 點
+  96001C 局部麻醉     200 點    ← 核刪！已含在補牙碼裡
+
+✓ 正確：
+  89001C 銀粉一面     800 點
+  （不另報麻醉）</code></pre>
+        <p>但拔牙、根管可以另報麻醉：</p>
+        <pre><code>✓ 正確：
+  92013C 簡單拔牙     1,200 點
+  96001C 局部麻醉       200 點   ← OK</code></pre>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">核刪高風險</div>
+          <p>補牙 + 麻醉碼是最常見的核刪組合。系統應在開 96001C 時自動檢查同次是否有補牙碼。</p>
+        </div>
+
+        <!-- Section 8 -->
+        <h2 id="edge-cases">八、邊界案例集</h2>
+
+        <h3 id="case-1">案例 1：同一顆牙同天又補又拔</h3>
+        <pre><code>#48 智齒蛀牙 → 判斷無法保留 → 直接拔
+
+報碼：92016C（阻生齒拔除）
+不報：89001C（不需要補了，要拔的牙不用補）</code></pre>
+
+        <h3 id="case-2">案例 2：A 牙補牙 + B 牙拔牙</h3>
+        <pre><code>#14 蛀牙 → 89002C 二面補牙
+#48 智齒 → 92016C 阻生齒拔除
+#48     → 96001C 局部麻醉（拔牙可報，但注意 #14 的補牙不能報麻醉）
+
+合計 3 筆 treatRecord ✓</code></pre>
+
+        <h3 id="case-3">案例 3：緊急處理 + 預約下次根管</h3>
+        <pre><code>第 1 次：牙痛來急診
+  → 00201C 複診
+  → 90015C 根管急症處理（開髓引流）
+  → 97001C 根尖 X 光
+
+第 2 次：正式開始根管
+  → 00201C 複診
+  → 90002C 雙根根管治療
+
+→ ✓ 合理，90015C 和 90002C 可以分次報</code></pre>
+
+        <h3 id="case-4">案例 4：上午洗牙、下午回來拔牙</h3>
+        <pre><code>上午：掛號 A → 91004C 洗牙
+下午：掛號 B → 92016C 拔牙
+
+→ ✓ 不同筆掛號、不同處置，不互斥
+→ 但 IC 卡序號是兩個不同的（兩次取卡）</code></pre>
+
+        <!-- Section 9 -->
+        <h2 id="system-validation">九、對系統的驗證需求</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>驗證規則</th><th>時機</th><th>做法</th></tr></thead>
+            <tbody>
+              <tr><td>同顆牙重複碼檢查</td><td>開處置時</td><td>查同日同牙位是否已有同碼</td></tr>
+              <tr><td>互斥碼檢查</td><td>開處置時</td><td>查互斥表</td></tr>
+              <tr><td>頻率檢查</td><td>開洗牙/覆髓時</td><td>查 DB + IC 歷史</td></tr>
+              <tr><td>根數合理性</td><td>開根管碼時</td><td>提示該牙位的標準根數</td></tr>
+              <tr><td>面數合理性</td><td>開補牙碼時</td><td>同顆牙只能最大面數</td></tr>
+              <tr><td>麻醉碼合法性</td><td>報 96001C 時</td><td>檢查同次是否有補牙碼（已含麻醉）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">最佳實踐</div>
+          <p>理想情況是在醫師開處置時就即時驗證，而不是等到上傳被退才發現。</p>
+        </div>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="11">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=11">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="07-patient-identity.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">病人身份與部分負擔</span>
+          </a>
+          <a class="next" href="12-surcharge-special.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">加成與特殊情境</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

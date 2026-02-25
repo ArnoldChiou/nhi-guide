@@ -1,0 +1,121 @@
+/* ── Responsive ──────────────────────────────────── */
+
+/* Hide TOC below 1200px */
+@media (max-width: 1200px) {
+  .toc {
+    display: none;
+  }
+}
+
+/* Tablet: sidebar collapses */
+@media (max-width: 1023px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sidebar-overlay.show {
+    display: block;
+  }
+
+  .mobile-header {
+    display: flex;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: calc(var(--header-height) + var(--sp-xl)) var(--sp-xl) var(--sp-xl);
+  }
+}
+
+/* Mobile: tighter spacing */
+@media (max-width: 767px) {
+  .main-content {
+    padding: calc(var(--header-height) + var(--sp-lg)) var(--sp-lg) var(--sp-lg);
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+  }
+
+  h3 {
+    font-size: var(--text-lg);
+  }
+
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .article-nav {
+    flex-direction: column;
+  }
+
+  .article-nav a {
+    max-width: 100%;
+  }
+
+  .hero {
+    padding: var(--sp-xl) 0;
+  }
+
+  .hero h1 {
+    font-size: var(--text-2xl);
+  }
+
+  .hero p {
+    font-size: var(--text-base);
+  }
+
+  .table-wrapper {
+    font-size: var(--text-sm);
+  }
+
+  .simulator-inputs {
+    flex-direction: column;
+  }
+
+  .simulator-output {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+  }
+
+  .filter-bar input {
+    min-width: auto;
+  }
+
+  .quiz-card {
+    padding: var(--sp-lg);
+  }
+
+  .read-actions {
+    flex-direction: column;
+  }
+
+  pre {
+    font-size: var(--text-xs);
+    padding: var(--sp-md);
+  }
+
+  .breadcrumb {
+    font-size: var(--text-xs);
+  }
+
+  .page-meta {
+    font-size: var(--text-xs);
+  }
+
+  .diagram-controls {
+    justify-content: center;
+  }
+}

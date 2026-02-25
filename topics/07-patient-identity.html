@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>病人身份與部分負擔 — NHI Guide</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-content">
+      <div class="content-area">
+        <nav class="breadcrumb">
+          <a href="../index.html">首頁</a>
+          <span class="separator">/</span>
+          <span>臨床篇</span>
+          <span class="separator">/</span>
+          <span>病人身份與部分負擔</span>
+        </nav>
+
+        <h1>病人身份與部分負擔 — 誰付多少錢</h1>
+        <div class="page-meta">
+          <span class="tag">臨床篇</span>
+          <span class="tag">15 min</span>
+          <span class="tag">先修：健保 vs 自費</span>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">本章目標</div>
+          <p>讀完這篇，你會知道同樣走健保，不同身份的病人要付的錢為什麼不一樣，以及系統如何根據身份類別計算部分負擔。</p>
+        </div>
+
+        <!-- Section 1 -->
+        <h2 id="copayment">一、什麼是部分負擔</h2>
+        <p>健保不是全額買單。每次看健保，病人要自己付一部分，叫做<strong>部分負擔（copayment）</strong>。</p>
+        <p>牙科門診的部分負擔 = <strong>掛號費 + 健保部分負擔</strong>。</p>
+        <ul>
+          <li>掛號費：診所自訂（通常 NT$50-150）</li>
+          <li>健保部分負擔：依<strong>院所層級</strong>和<strong>病人身份</strong>決定</li>
+        </ul>
+
+        <!-- Section 2 -->
+        <h2 id="facility-level">二、院所層級的影響</h2>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>院所層級</th><th>門診基本部分負擔</th><th>藥品部分負擔</th></tr></thead>
+            <tbody>
+              <tr><td>診所</td><td>NT$50</td><td>免</td></tr>
+              <tr><td>地區醫院</td><td>NT$80</td><td>依藥費級距</td></tr>
+              <tr><td>區域醫院</td><td>NT$140</td><td>依藥費級距</td></tr>
+              <tr><td>醫學中心</td><td>NT$210</td><td>依藥費級距</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">牙科診所的好處</div>
+          <p>藥品部分負擔為零。病人在診所看牙，部分負擔就是固定 NT$50。但如果轉到醫院做，部分負擔就會跳上去。這也是為什麼健保鼓勵「小病到診所」。</p>
+        </div>
+
+        <!-- Section 3 -->
+        <h2 id="nhi-status">三、身份類別（nhiStatus）— 對應系統欄位</h2>
+        <p>系統 <code>record.nhiStatus</code> 儲存病人的保險身份，格式是 <code>{ nhiCode, name }</code>。</p>
+
+        <h3 id="status-codes">常見身份碼</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>nhiCode</th><th>名稱</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>001</td><td>一般被保險人</td><td>勞保、國保、農保等一般加保身份</td></tr>
+              <tr><td>002</td><td>眷屬</td><td>被保險人的配偶、直系親屬</td></tr>
+              <tr><td>003</td><td>榮民</td><td>退除役官兵</td></tr>
+              <tr><td>004</td><td>榮民遺眷</td><td>榮民的配偶</td></tr>
+              <tr><td>006</td><td>低收入戶</td><td>各縣市核定的低收入戶</td></tr>
+              <tr><td>009</td><td>福保對象</td><td>社會福利保護對象</td></tr>
+              <tr><td>00A</td><td>中低收入戶</td><td>近貧，介於低收和一般之間</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="status-impact">身份如何影響部分負擔</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>身份</th><th>門診部分負擔</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>一般（001/002）</td><td>NT$50（診所）</td><td>正常收取</td></tr>
+              <tr><td>榮民（003）</td><td><strong>免</strong></td><td>退輔會支付</td></tr>
+              <tr><td>榮民遺眷（004）</td><td><strong>免</strong></td><td>退輔會支付</td></tr>
+              <tr><td>低收入戶（006）</td><td><strong>免</strong></td><td>社會局支付</td></tr>
+              <tr><td>福保對象（009）</td><td><strong>免</strong></td><td>社會局支付</td></tr>
+              <tr><td>中低收入戶（00A）</td><td>NT$50（正常）</td><td>無減免</td></tr>
+              <tr><td>重大傷病（持卡）</td><td><strong>免</strong>（限卡上傷病）</td><td>見下方</td></tr>
+              <tr><td>3 歲以下兒童</td><td><strong>免</strong></td><td>系統自動判斷</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">常見錯誤</div>
+          <p><strong>中低收入戶沒有減免部分負擔，很多人會搞混。只有「低收入戶」才免。</strong></p>
+        </div>
+
+        <!-- Section 4 -->
+        <h2 id="barrier">四、障礙身份（barrier）— 對應系統欄位</h2>
+        <p>系統有兩個地方存障礙資訊：</p>
+        <ul>
+          <li><code>customer.nhiBarrier</code> — 病人基本資料上的障礙註記（<code>{ id, nhiCode, name }</code>）</li>
+          <li><code>record.barrier</code> — 每次看診紀錄上的障礙碼（<code>{ nhiCode, name, addition }</code>）</li>
+        </ul>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">為什麼要分兩個？</div>
+          <p>因為障礙身份可能會變（例如重大傷病卡到期），所以每次看診要以<strong>當次讀卡結果</strong>為準，不能直接沿用 customer 上的舊資料。</p>
+        </div>
+
+        <h3 id="barrier-codes">barrier.nhiCode 常見值</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>nhiCode</th><th>名稱</th><th>部分負擔影響</th></tr></thead>
+            <tbody>
+              <tr><td>（空）</td><td>無障礙</td><td>正常</td></tr>
+              <tr><td>001</td><td>重大傷病</td><td>免（限定範圍內）</td></tr>
+              <tr><td>002</td><td>安寧緩和</td><td>免</td></tr>
+              <tr><td>003</td><td>分娩</td><td>免</td></tr>
+              <tr><td>004</td><td>預防保健</td><td>免</td></tr>
+              <tr><td>005</td><td>職災</td><td>免（勞保另計）</td></tr>
+              <tr><td>006</td><td>低收入戶</td><td>免</td></tr>
+              <tr><td>009</td><td>百歲以上</td><td>免</td></tr>
+              <tr><td>011</td><td>3 歲以下</td><td>免</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="barrier-addition">barrier.addition — 加成碼</h3>
+        <p><code>addition</code> 欄位預設 <code>"0"</code>，表示無加成。某些障礙身份有額外加成：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>addition</th><th>意義</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>無加成</td></tr>
+              <tr><td>1</td><td>山地離島加成</td></tr>
+              <tr><td>2</td><td>重大傷病加成</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 5 -->
+        <h2 id="critical-illness">五、重大傷病卡 — 最常遇到的特殊狀況</h2>
+
+        <h3 id="what-is-critical">什麼是重大傷病</h3>
+        <p>健保署認定的 30 大類重大傷病（如癌症、洗腎、精神疾病等）。持卡者在<strong>該傷病相關的就醫</strong>免部分負擔。</p>
+
+        <h3 id="critical-dental">跟牙科的關係</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>情境</th><th>免部分負擔？</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td>口腔癌患者來做癌症相關治療</td><td>&#10003;</td><td>傷病範圍內</td></tr>
+              <tr><td>口腔癌患者來補牙</td><td>&#10007;</td><td>補牙跟癌症無關</td></tr>
+              <tr><td>洗腎患者來洗牙</td><td>&#10003;</td><td>洗腎是重大傷病，且洗腎患者每 90 天洗牙是因為腎病影響口腔</td></tr>
+              <tr><td>糖尿病患者來洗牙</td><td>看情況</td><td>糖尿病本身不在重大傷病列表，但如果合併嚴重併發症可能有卡</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ic-critical-illness">IC 卡上的重大傷病資訊</h3>
+        <p>讀 IC 時可以讀到重大傷病資訊（<code>icHistory.criticalIllness</code>），包含：</p>
+        <ul>
+          <li>ICD-10 碼（限定範圍）</li>
+          <li>起迄日期</li>
+          <li>發證日期</li>
+        </ul>
+
+        <p>系統要做的事：</p>
+        <ol>
+          <li>讀IC 時抓出重大傷病資訊</li>
+          <li>比對當次看診的 ICD-10 是否在卡上的範圍內</li>
+          <li>如果在範圍內 → <code>barrier.nhiCode = "001"</code>，免部分負擔</li>
+          <li>如果不在範圍內 → barrier 留空，正常收部分負擔</li>
+        </ol>
+
+        <!-- Section 6 -->
+        <h2 id="cleaning-frequency">六、特殊身份對洗牙頻率的影響</h2>
+
+        <h3 id="general-cleaning">一般人</h3>
+        <p>全口洗牙（91004C）每 <strong>180 天</strong> 1 次。</p>
+
+        <h3 id="special-cleaning">特殊身份 — 每 90 天 1 次</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>身份</th><th>洗牙代碼</th><th>申報要求</th></tr></thead>
+            <tbody>
+              <tr><td>孕婦</td><td>91017C</td><td>需附孕婦週數證明</td></tr>
+              <tr><td>糖尿病患者</td><td>91004C</td><td>需附糖尿病 ICD-10 碼（E10-E14）</td></tr>
+              <tr><td>洗腎患者</td><td>91004C</td><td>需附 ICD-10（N18.x）</td></tr>
+              <tr><td>口腔癌患者</td><td>91004C</td><td>需附 ICD-10（C00-C14）</td></tr>
+              <tr><td>雙磷酸鹽類藥物使用者</td><td>91004C</td><td>需附用藥紀錄</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="rxway-identity">rxWay 跟身份的關聯</h3>
+        <p>系統 <code>rxWay</code> 常數裡有幾個特殊值跟身份相關：</p>
+
+        <pre><code>{ nhiCode: "4", name: "殘障手冊" }  // 身心障礙者，可能影響調劑方式
+{ nhiCode: "5", name: "孕婦" }      // 孕婦，洗牙頻率放寬 + 用藥限制
+{ nhiCode: "6", name: "緊急傷病" }  // 急診，部分負擔計算不同</code></pre>
+
+        <!-- Section 7 -->
+        <h2 id="child-surcharge">七、5 歲以下兒童加成</h2>
+        <p>5 歲以下兒童的門診診察費可以加成 <strong>30%</strong>。這不是另外收費，而是申報時的加成：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>項目</th><th>一般</th><th>5 歲以下</th></tr></thead>
+            <tbody>
+              <tr><td>診察費（初診）</td><td>00101C</td><td>00101C + 30% 加成</td></tr>
+              <tr><td>診察費（複診）</td><td>00201C</td><td>00201C + 30% 加成</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>系統要做的事：</p>
+        <ol>
+          <li>讀卡後取得生日</li>
+          <li>計算年齡</li>
+          <li>如果 &lt; 5 歲，申報時自動套用加成</li>
+        </ol>
+
+        <!-- Section 8 -->
+        <h2 id="owe-card-identity">八、欠卡（isOweCard）與身份判定</h2>
+        <p><code>Charge.isOweCard</code> 欄位記錄欠卡狀態。欠卡時無法讀取 IC 卡，所以：</p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>狀態</th><th>身份資訊來源</th><th>風險</th></tr></thead>
+            <tbody>
+              <tr><td>有卡</td><td>IC 卡讀取結果</td><td>最準確</td></tr>
+              <tr><td>欠卡</td><td>病人口述 + customer 上的歷史資料</td><td>可能不準</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">欠卡風險</div>
+          <p>欠卡時如果身份判斷錯誤（例如重大傷病已過期但免了部分負擔），後續補卡時會發現對不上，需要退費或補收。</p>
+        </div>
+
+        <!-- Section 9 -->
+        <h2 id="system-impact">九、對系統的影響</h2>
+
+        <h3 id="charge-flow">Charge 計算流程</h3>
+
+        <pre><code>讀卡
+├── 取得 nhiStatus（身份類別）
+├── 取得 barrier（障礙碼 + 重大傷病）
+├── 取得 birthday（年齡判斷）
+│
+├── 部分負擔 = ?
+│   ├── barrier 免收？ → 0
+│   ├── 3 歲以下？ → 0
+│   ├── 榮民/低收？ → 0
+│   └── 一般 → NT$50（診所）
+│
+└── Charge.receive
+    ├── registerFee = 掛號費（診所自訂）
+    ├── selfFee = 部分負擔（上面算出來的）
+    └── total = registerFee + selfFee + 自費項目</code></pre>
+
+        <h3 id="fee-fields">record.fee 裡的相關欄位</h3>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>欄位</th><th>意義</th></tr></thead>
+            <tbody>
+              <tr><td><code>nhiStatusSelfFee</code></td><td>因身份別產生的自付差額</td></tr>
+              <tr><td><code>nhiSelfFee</code></td><td>健保規定的自付差額</td></tr>
+              <tr><td><code>defNhiSelfFee</code></td><td>預設自付差額</td></tr>
+              <tr><td><code>examSelfFee</code></td><td>診察費自付</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>這些欄位的值會因為上面的身份判斷邏輯而不同。</p>
+
+        <!-- Read & Nav -->
+        <div class="read-actions">
+          <button class="btn btn-primary" id="mark-read-btn" data-topic-id="07">標記為已讀</button>
+          <a class="btn" href="../quiz.html?topic=07">本章測驗</a>
+        </div>
+
+        <nav class="article-nav">
+          <a class="prev" href="04-medical-record.html">
+            <span class="nav-label">上一篇</span>
+            <span class="nav-title">病歷結構</span>
+          </a>
+          <a class="next" href="11-multi-visit.html">
+            <span class="nav-label">下一篇</span>
+            <span class="nav-title">多次療程規則</span>
+          </a>
+        </nav>
+      </div>
+    </main>
+
+    <div id="toc-mount"></div>
+  </div>
+
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>
